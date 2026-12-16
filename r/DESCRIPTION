@@ -1,0 +1,24 @@
+Package: sambasampler
+Type: Package
+Title: Sampling and Measuring Balance Across Languages
+Version: 1.0.0.9000
+Authors@R: person("Tiago", "Tresoldi", email = "tiago.tresoldi@lingfil.uu.se",
+    role = c("aut", "cre", "cph"))
+Description: Draws language samples for typology and historical linguistics
+    and measures how balanced they are: coverage of genera, families and
+    macroareas, phylogenetic diversity on language trees, geographic spread,
+    and percentiles against random samples under the same conditions. Ships
+    the genera and trees of glottogenera for the languages of Glottolog, with
+    flags for WALS, Grambank, ASJP, Lexibank and PHOIBLE. Bindings to the
+    SAMBA C library, compiled into the package, whose results are identical
+    on every platform and in the Python and WebAssembly builds.
+License: MIT + file LICENSE
+URL: https://github.com/tresoldi/samba_sampler
+BugReports: https://github.com/tresoldi/samba_sampler/issues
+Depends: R (>= 4.1)
+Imports: stats
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.1

@@ -14,8 +14,10 @@ Glottolog + ASJP genera, the dated global tree of Bouckaert et al., and trees
 estimated from lexical distances), and flags for the languages available in
 WALS, Grambank, ASJP, Lexibank and PHOIBLE.
 
-> **Status:** in development (1.0.0.dev0). The C core and the Python package
-> work; the R package, the web tool and more strategies are on the way.
+> **Status:** in development (1.0.0.dev0). The C core, the Python package and
+> the WebAssembly build (`web/`, with a JavaScript API) work and give identical
+> samples; the R package (`r/`) is written but not yet checked; the web tool
+> and more strategies are on the way.
 > Versions up to 0.3.3, a different Python program, are tagged `v0.3.3-legacy`.
 
 ## Quick start
@@ -61,6 +63,20 @@ taxon distances on the tree; mean, minimum and nearest-neighbour geographic
 distances; the score on the chosen distance; and with `baseline=N` the
 percentile of each among N random samples of the same size under the same
 filters. See [docs/method/measures.md](docs/method/measures.md).
+
+## R and JavaScript
+
+```r
+remotes::install_github("tresoldi/samba_sampler", subdir = "r")
+library(sambasampler)
+r <- samba_sample(samba_load(), "genus", k = 100, seed = 1)
+```
+
+```js
+const samba = await SambaApi.Samba.create();   // web/samba.js, web/samba-api.js
+await samba.loadBundle("bundle/");
+samba.sample({strategy: "genus", k: 100, seed: 1});
+```
 
 ## Your own data
 

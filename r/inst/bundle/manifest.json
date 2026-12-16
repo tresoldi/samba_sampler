@@ -1,0 +1,125 @@
+{
+  "format": 1,
+  "name": "glottogenera-1.5.0",
+  "glottogenera": "1.5.0",
+  "glottolog": "5.3",
+  "languages": 7674,
+  "columns": [
+    "id",
+    "name",
+    "latitude",
+    "longitude",
+    "iso",
+    "family",
+    "family_name",
+    "macroarea",
+    "genus",
+    "genus_name",
+    "genus.bouckaert2025",
+    "genus.upgma-asjp",
+    "genus.nj-asjp",
+    "wals_genus",
+    "glottolog",
+    "asjp",
+    "wals",
+    "grambank",
+    "phoible",
+    "lexibank"
+  ],
+  "models": [
+    {
+      "id": "glottolog-asjp",
+      "title": "Glottolog 5.3 with ASJP lexical divergence (the release)",
+      "kind": "release",
+      "units": "normalized PMI-alignment distance",
+      "threshold": 0.81,
+      "root_height": 1.069041,
+      "genus_column": "genus",
+      "citation": "Tresoldi, Tiago. 2026. Glottogenera. Data 11(12): 323. doi:10.3390/data11120323"
+    },
+    {
+      "id": "bouckaert2025",
+      "title": "Global dated language tree (Bouckaert et al.), cut by age",
+      "kind": "dated-posterior",
+      "units": "thousand years",
+      "threshold": 3.54,
+      "root_height": 13.368251,
+      "genus_column": "genus.bouckaert2025",
+      "citation": "Bouckaert, R., Redding, D., Trebski, A., Sheehan, O., Kyritsis, T., Gray, R. D., Jones, K. E. & Atkinson, Q. 2026. Global language diversification is linked to socio-ecology and threat status. SocArXiv, doi:10.31235/osf.io/f8tr6_v2. Trees: https://github.com/rbouckaert/global-language-tree-pipeline, release v2.0.0."
+    },
+    {
+      "id": "upgma-asjp",
+      "title": "UPGMA trees of the ASJP distances, per Glottolog family",
+      "kind": "estimated",
+      "units": "normalized PMI-alignment distance",
+      "threshold": 0.798,
+      "root_height": 1.060655,
+      "genus_column": "genus.upgma-asjp",
+      "citation": "Tresoldi, Tiago. 2026. Glottogenera. Data 11(12): 323. doi:10.3390/data11120323"
+    },
+    {
+      "id": "nj-asjp",
+      "title": "Neighbour-joining trees of the ASJP distances, per Glottolog family",
+      "kind": "estimated",
+      "units": "normalized PMI-alignment distance",
+      "threshold": 0.808,
+      "root_height": 1.055399,
+      "genus_column": "genus.nj-asjp",
+      "citation": "Tresoldi, Tiago. 2026. Glottogenera. Data 11(12): 323. doi:10.3390/data11120323"
+    }
+  ],
+  "default_tree": "glottolog-asjp",
+  "tree_heights": "the largest model value at or below each node; families meet at a common root 5% above the largest height",
+  "flags": {
+    "glottolog": {
+      "title": "Glottolog",
+      "version": "5.3",
+      "languages": 7674
+    },
+    "asjp": {
+      "title": "ASJP (a usable 40-concept wordlist, as in glottogenera)",
+      "languages": 5791
+    },
+    "wals": {
+      "title": "WALS (mapped to Glottolog as in glottogenera)",
+      "languages": 2261
+    },
+    "grambank": {
+      "title": "Grambank",
+      "version": "v1.0.3",
+      "url": "https://raw.githubusercontent.com/grambank/grambank/v1.0.3/cldf/languages.csv",
+      "sha256": "25042195d5fb84806fba3877fd47ad47b4946c84e32a822adcf5bb4832a5b416",
+      "licence": "CC-BY-4.0",
+      "citation": "Skirgård et al. 2023. Grambank reveals the importance of genealogical constraints on linguistic diversity and highlights the impact of language loss. Science Advances 9(16). doi:10.1126/sciadv.adg6175",
+      "languages": 2420,
+      "glottocodes_not_mapped": 7
+    },
+    "phoible": {
+      "title": "PHOIBLE",
+      "version": "v2.0.1",
+      "url": "https://raw.githubusercontent.com/cldf-datasets/phoible/v2.0.1/cldf/languages.csv",
+      "sha256": "88dffcc3f81c1d6bed493c923917804c893c07168784037518fd46d0a005c257",
+      "licence": "CC-BY-SA-3.0",
+      "citation": "Moran, Steven & McCloy, Daniel (eds.) 2019. PHOIBLE 2.0. Jena: Max Planck Institute for the Science of Human History. https://phoible.org",
+      "languages": 2076,
+      "glottocodes_not_mapped": 17
+    },
+    "lexibank": {
+      "title": "Lexibank (lexibank-analysed)",
+      "version": "v2.2",
+      "url": "https://raw.githubusercontent.com/lexibank/lexibank-analysed/v2.2/cldf/languages.csv",
+      "sha256": "324471478232de35c6d2840abd1e56fa602ea3fa5038b7da9e9e272678b19e42",
+      "licence": "CC-BY-4.0",
+      "citation": "List, Johann-Mattis et al. 2022. Lexibank, a public repository of standardized wordlists with computed phonological and lexical features. Scientific Data 9: 316. doi:10.1038/s41597-022-01432-0",
+      "languages": 2847,
+      "glottocodes_not_mapped": 66
+    }
+  },
+  "files": {
+    "languages.tsv": "ec7577dcb80e11dc35a9386cea73868ed7038aeb6269f3e71e9291fa31331028",
+    "trees/glottolog-asjp.nwk": "10f5bec93e41549cf8e03178257830fbd164bb0802f2c2373c164ca4d6791d9a",
+    "trees/bouckaert2025.nwk": "e5678dfa0bb50a15e4ca4f11cc20eacf79310337ef86393182dcdbb5c07228da",
+    "trees/upgma-asjp.nwk": "d8af7ac2cdc9b856aecc9802558154b23212cde2c2484ef705204d6dc74e5901",
+    "trees/nj-asjp.nwk": "e78db03c3e0241fac60725b8fbb3f123277fe467dacd974c16fd33c03048653d"
+  }
+}

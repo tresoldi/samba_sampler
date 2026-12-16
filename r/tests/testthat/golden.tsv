@@ -1,0 +1,9 @@
+params	ids
+strategy=random;k=20;seed=1	peta1247,mara1373,moza1249,khan1278,patp1243,cams1241,bala1302,kayu1243,tigo1236,miga1241,wang1294,wori1245,wang1299,oldp1253,nayi1243,tulu1258,bare1279,macu1258,aruo1240,baga1273
+strategy=random;k=20;seed=1;max_per_family=1;require=wals	piap1246,mans1258,moro1292,kela1258,cent1972,wiyo1248,okan1243,nauk1242,tutu1242,bari1284,macu1260,asut1235,bahn1262,maja1242,ngam1268,kach1280,yeii1239,tuba1278,kich1262,gali1262
+strategy=genus;k=20;seed=2	alse1251,leco1242,arik1265,mand1446,kono1269,khan1278,nucl1460,west2396,igoo1238,mang1403,pape1239,budi1249,komy1238,wage1238,yuru1243,sula1248,lyng1241,lenc1243,cent2126,cayu1262
+strategy=family;k=20;seed=3;where=macroarea=Papunesia	nucl1452,keor1235,arii1243,haru1245,dibi1240,dama1272,atoh1238,meya1236,touo1238,sibe1248,tana1288,lavu1241,kond1303,moro1289,makl1246,kunj1246,suab1238,bahi1254,tabo1241,semi1264
+strategy=greedy-pd;k=20;seed=4;tree=bouckaert2025	lora1237,tilq1235,nort2662,ndas1238,nort3286,muth1236,koro1313,daho1238,west2430,cita1245,yamb1254,guar1292,kopa1248,genn1243,tzut1248,shwe1236,akhv1239,dagb1246,tang1356,east2337
+strategy=maxmin;k=20;seed=5;distance=tree,geo	gwer1238,nort2845,kile1243,sara1340,nyun1247,plai1258,yama1264,esto1258,reli1238,mort1237,kita1249,tapa1260,xiri1242,beot1247,aleu1260,fiji1242,gulf1241,xokl1240,engg1245,sout2694
+strategy=samba;k=20;seed=6;candidates=50;distance=tree*2,geo;scaling=quantile	djiw1241,pije1237,munj1244,bolo1268,makl1246,kenu1236,brok1249,nomu1240,kaxu1237,alam1246,copa1236,goba1246,malg1250,ngam1265,okoe1238,bava1246,yucu1253,resh1242,kouy1238,jara1245
+strategy=samba-progressive;k=20;seed=7;distance=geo,tree:upgma-asjp;scaling=zscore	peka1242,yuru1243,mail1248,kuwa1246,fiji1242,koyr1240,awac1239,seme1247,chay1248,akak1253,huil1244,oldc1244,lule1238,cent2126,guen1235,shee1238,puqu1242,jiam1236,uruu1244,kena1236

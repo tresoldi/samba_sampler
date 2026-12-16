@@ -4,7 +4,7 @@ GLOTTOGENERA ?= ../glottogenera
 GLOTTOGENERA_PYTHON ?= $(GLOTTOGENERA)/.venv/bin/python
 BUILD ?= build
 
-.PHONY: all c test test-c test-python sanitize bundle golden lint clean
+.PHONY: all c test test-c test-python sanitize bundle golden wasm r-sync lint clean
 
 all: test
 
@@ -33,6 +33,14 @@ sanitize:
 # data/bundle/ from glottogenera (its repository and environment)
 bundle:
 	$(GLOTTOGENERA_PYTHON) tools/build_bundle.py --glottogenera $(GLOTTOGENERA)
+
+# web/samba.js and web/samba.wasm (Emscripten: source ~/emsdk/emsdk_env.sh)
+wasm:
+	./web/build-wasm.sh
+
+# the copies of the C core, the bundle and the golden samples in r/
+r-sync:
+	python3 tools/sync_r_sources.py
 
 golden:
 	$(PYTHON) tools/regenerate_golden.py
