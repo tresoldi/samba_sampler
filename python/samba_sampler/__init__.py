@@ -25,7 +25,7 @@ __version__ = "1.0.0.dev0"
 __all__ = ["STRATEGIES", "Dataset", "Result", "SambaError", "bundle_path", "great_circle_km", "load"]
 
 STRATEGIES = ("random", "genus", "family", "greedy-pd", "maxmin", "samba", "samba-progressive", "weighted", "grid",
-              "quota", "gm", "dv")
+              "quota", "gm", "dv", "perkins")
 
 
 class SambaError(ValueError):

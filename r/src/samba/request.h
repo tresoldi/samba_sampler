@@ -22,7 +22,8 @@ typedef enum sbi_strategy {
     SBI_GRID,
     SBI_QUOTA,
     SBI_GM,
-    SBI_DV
+    SBI_DV,
+    SBI_PERKINS
 } sbi_strategy;
 
 typedef enum sbi_source_kind { SBI_SRC_TREE, SBI_SRC_GEO, SBI_SRC_MATRIX } sbi_source_kind;

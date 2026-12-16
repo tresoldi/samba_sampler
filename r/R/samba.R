@@ -11,7 +11,7 @@
 NULL
 
 samba_strategies <- c("random", "genus", "family", "greedy-pd", "maxmin", "samba", "samba-progressive",
-                      "weighted", "grid", "quota", "gm", "dv")
+                      "weighted", "grid", "quota", "gm", "dv", "perkins")
 
 # A parameter value as the C library reads it (as samba_sampler._param in Python).
 param_value <- function(key, value) {
@@ -118,7 +118,7 @@ samba_add_matrix <- function(ds, name, tsv) {
 #'
 #' @param ds A `samba_dataset`.
 #' @param strategy One of `random`, `genus`, `family`, `greedy-pd`, `maxmin`, `samba`,
-#'   `samba-progressive`, `weighted`, `grid`, `quota`, `gm`, `dv`.
+#'   `samba-progressive`, `weighted`, `grid`, `quota`, `gm`, `dv`, `perkins`.
 #' @param ... Parameters: `k`, `seed`, `samples`, `where` (a string, or a named list such as
 #'   `list(macroarea = c("Africa", "Eurasia"))`), `require`, `ids`, `exclude`, `max_per_genus`,
 #'   `max_per_family`, `genus`, `tree`, `between`, `distance` (a string or a named list of

@@ -30,6 +30,7 @@ CASES = [
     {"strategy": "gm", "k": 30, "seed": 14},
     {"strategy": "dv", "k": 30, "seed": 15},
     {"strategy": "dv", "k": 300, "seed": 16, "tree": "bouckaert2025", "max_per_genus": 2},
+    {"strategy": "perkins", "seed": 17, "cell": 20},
 ]
 
 

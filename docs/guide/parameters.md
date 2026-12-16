@@ -8,8 +8,8 @@ same bundle gives the same samples on every platform.
 
 | key | default | meaning |
 | --- | --- | --- |
-| `strategy` | `random` | `random`, `genus`, `family`, `greedy-pd`, `maxmin`, `samba`, `samba-progressive`, `quota`, `gm`, `dv`, `grid`, `weighted` ([strategies](../method/strategies.md)) |
-| `k` | `0` | sample size; for `genus`, `family` and `grid`, 0 means one per group or cell |
+| `strategy` | `random` | `random`, `genus`, `family`, `greedy-pd`, `maxmin`, `samba`, `samba-progressive`, `quota`, `gm`, `dv`, `perkins`, `grid`, `weighted` ([strategies](../method/strategies.md)) |
+| `k` | `0` | sample size; for `genus`, `family`, `grid` and `perkins`, 0 means as many as the groups or cells allow |
 | `samples` | `1` | number of samples, drawn one after the other from the same random stream |
 | `seed` | `0` | a whole number, or any text (hashed with FNV-1a) |
 | `ids` | (all) | comma-separated identifiers: the universe is only these |
@@ -31,7 +31,7 @@ same bundle gives the same samples on every platform.
 | `stratum` | `macroarea` | `quota`: the column of strata (a language belongs to its first `;`-separated value) |
 | `allocation` | `genera` | `quota`: shares in proportion to `genera`, `languages`, or `equal` |
 | `quota_min` | `0` | `quota`: the least each stratum gets (or all it has) before the proportional shares |
-| `cell` | `10` | `grid`: the cell size in degrees, 0.5 to 90 |
+| `cell` | `10` | `grid`, `perkins`: the cell size in degrees, 0.5 to 90 |
 | `weighting` | `gsc` | `weighted`: `genus`, `family` or `gsc` (tree weights) |
 | `test` | | `evaluate`: a yes/no column for Dryer's area test ([measures](../method/measures.md)) |
 | `areas` | `dryer_area` | `evaluate`: the column of areas for the test |

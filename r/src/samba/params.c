@@ -16,7 +16,7 @@ typedef struct spec {
 /* The order here is the order of the recipe. */
 static const spec SPECS[SBI_NKEYS] = {
     {"strategy", "random", CHOICE,
-     "|random|genus|family|greedy-pd|maxmin|samba|samba-progressive|weighted|grid|quota|gm|dv|"},
+     "|random|genus|family|greedy-pd|maxmin|samba|samba-progressive|weighted|grid|quota|gm|dv|perkins|"},
     {"k", "0", COUNT, NULL},
     {"samples", "1", COUNT, NULL},
     {"seed", "0", SEED, NULL},

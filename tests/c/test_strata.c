@@ -201,6 +201,22 @@ int main(void) {
         for (i = 0; i < 13; i++) CHECK(uses[i] <= 2);
         sb_result_free(r);
     }
+    /* perkins: one per family and per 10-degree cell; three families have coordinates */
+    {
+        const char *kv[] = {"strategy=perkins", "samples=20", NULL};
+        const char *kv2[] = {"strategy=perkins", "k=4", NULL};
+        r = draw(ds, kv, &st);
+        CHECK(st == SB_OK);
+        for (s = 0; r && s < 20; s++) {
+            const size_t *m = sb_result_members(r, s);
+            CHECK(sb_result_size(r, s) == 3);
+            CHECK(count_attr(ds, m, 3, "family", "A") == 1 && count_attr(ds, m, 3, "family", "B") == 1);
+            CHECK(count_attr(ds, m, 3, "family", "C") == 1);
+        }
+        sb_result_free(r);
+        r = draw(ds, kv2, &st);
+        CHECK(st == SB_ERR_INFEASIBLE);
+    }
     /* gm needs Dryer's areas, which the fixture lacks */
     {
         const char *kv[] = {"strategy=gm", "k=3", NULL};

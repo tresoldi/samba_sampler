@@ -484,17 +484,19 @@ static sb_status weighted(const sbi_request *r, sbi_rng *rng, size_t *out, size_
 
 /* ---- grid: one language per cell of a roughly equal-area grid ---- */
 
-static sb_status grid(const sbi_request *r, sbi_rng *rng, size_t *out, size_t *n, sb_error *err) {
+/* The grid cell of every dataset language (SIZE_MAX without coordinates) in *cell_of; returns the cells, 0 if out of
+ * memory. */
+static size_t grid_cells(const sbi_request *r, size_t **cell_of) {
     const double pi = 3.14159265358979323846;
     size_t bands = (size_t)ceil(180.0 / r->cell), b, i, total = 0;
     size_t *offset = sbi_alloc(bands + 1, sizeof *offset), *cols = sbi_alloc(bands, sizeof *cols);
-    size_t *cell_of = sbi_alloc(r->ds->n ? r->ds->n : 1, sizeof *cell_of);
-    sb_status st;
-    if (!offset || !cols || !cell_of) {
+    *cell_of = sbi_alloc(r->ds->n ? r->ds->n : 1, sizeof **cell_of);
+    if (!offset || !cols || !*cell_of) {
         free(offset);
         free(cols);
-        free(cell_of);
-        return sbi_fail(err, SB_ERR_NOMEM, "out of memory");
+        free(*cell_of);
+        *cell_of = NULL;
+        return 0;
     }
     /* each band of `cell` degrees of latitude has as many cells as keep them about `cell` wide at its centre */
     for (b = 0; b < bands; b++) {
@@ -511,19 +513,64 @@ static sb_status grid(const sbi_request *r, sbi_rng *rng, size_t *out, size_t *n
         double lat = r->ds->lat[i], lon = r->ds->lon[i];
         size_t col;
         if (isnan(lat)) {
-            cell_of[i] = SIZE_MAX;
+            (*cell_of)[i] = SIZE_MAX;
             continue;
         }
         b = (size_t)floor((lat + 90.0) / r->cell);
         if (b >= bands) b = bands - 1;
         col = (size_t)floor((lon + 180.0) / 360.0 * (double)cols[b]);
         if (col >= cols[b]) col = cols[b] - 1;
-        cell_of[i] = offset[b] + col;
+        (*cell_of)[i] = offset[b] + col;
     }
-    st = one_per_group(r, rng, cell_of, total, out, n, err);
     free(offset);
     free(cols);
+    return total;
+}
+
+static sb_status grid(const sbi_request *r, sbi_rng *rng, size_t *out, size_t *n, sb_error *err) {
+    size_t *cell_of, cells = grid_cells(r, &cell_of);
+    sb_status st;
+    if (!cells) return sbi_fail(err, SB_ERR_NOMEM, "out of memory");
+    st = one_per_group(r, rng, cell_of, cells, out, n, err);
     free(cell_of);
+    return st;
+}
+
+/*
+ * After Perkins (1980, 1992): no two languages of one family and no two of
+ * one area, the areas being grid cells, as a stand-in for the cultural areas
+ * he used (Kenny 1974). The eligible languages in random order, each taken if
+ * its family and its cell are still free; until k, or as many as can be.
+ */
+static sb_status perkins(const sbi_request *r, sbi_rng *rng, size_t *out, size_t *n, sb_error *err) {
+    size_t *cell_of, cells = grid_cells(r, &cell_of), i;
+    size_t *order = sbi_alloc(r->m + 1, sizeof *order);
+    bool *cell_used = sbi_calloc(cells + 1, sizeof *cell_used), *fam_used = sbi_calloc(r->nfamilies + 1, sizeof *fam_used);
+    caps c;
+    bool have_caps = false;
+    sb_status st = SB_OK;
+    *n = 0;
+    if (!cells || !order || !cell_used || !fam_used || !(have_caps = caps_init(&c, r))) {
+        st = sbi_fail(err, SB_ERR_NOMEM, "out of memory");
+        goto done;
+    }
+    for (i = 0; i < r->m; i++) order[i] = r->eligible[i];
+    sbi_rng_select(rng, order, r->m, r->m);
+    for (i = 0; i < r->m && (!r->k || *n < r->k); i++) {
+        size_t lang = order[i], f = r->family_of[lang], cell = cell_of[lang];
+        if (cell_used[cell] || (f != SIZE_MAX && fam_used[f]) || !caps_allow(&c, lang)) continue;
+        cell_used[cell] = true;
+        if (f != SIZE_MAX) fam_used[f] = true;
+        caps_add(&c, lang);
+        out[(*n)++] = lang;
+    }
+    if (r->k && *n < r->k) st = too_few(err, r->k, *n);
+done:
+    if (have_caps) caps_free(&c);
+    free(cell_of);
+    free(order);
+    free(cell_used);
+    free(fam_used);
     return st;
 }
 
@@ -978,7 +1025,8 @@ done:
 }
 
 sb_status sbi_strategy_run(const sbi_request *r, sbi_rng *rng, size_t *out, size_t *n, sb_error *err) {
-    if (r->k == 0 && r->strategy != SBI_GENUS_ONE && r->strategy != SBI_FAMILY_ONE && r->strategy != SBI_GRID)
+    if (r->k == 0 && r->strategy != SBI_GENUS_ONE && r->strategy != SBI_FAMILY_ONE && r->strategy != SBI_GRID &&
+        r->strategy != SBI_PERKINS)
         return sbi_fail(err, SB_ERR_ARGUMENT, "k, the sample size, must be at least 1");
     switch (r->strategy) {
     case SBI_RANDOM: return sbi_strategy_random(r, rng, r->k, out, n, err);
@@ -993,6 +1041,7 @@ sb_status sbi_strategy_run(const sbi_request *r, sbi_rng *rng, size_t *out, size
     case SBI_QUOTA:
     case SBI_GM: return quota(r, rng, out, n, err);
     case SBI_DV: return diversity_value(r, rng, out, n, err);
+    case SBI_PERKINS: return perkins(r, rng, out, n, err);
     }
     return sbi_fail(err, SB_ERR_ARGUMENT, "unknown strategy");
 }

@@ -454,7 +454,7 @@ static sb_status make_recipe(sbi_request *r, const sb_params *p, const char *tre
 }
 
 static const char *const STRATEGIES[] = {"random", "genus", "family", "greedy-pd", "maxmin", "samba",
-                                         "samba-progressive", "weighted", "grid", "quota", "gm", "dv"};
+                                         "samba-progressive", "weighted", "grid", "quota", "gm", "dv", "perkins"};
 #define NSTRATEGIES (sizeof STRATEGIES / sizeof *STRATEGIES)
 
 static bool needs_distance(sbi_strategy s) {
@@ -604,7 +604,8 @@ sb_status sbi_request_init(sbi_request *r, const sb_dataset *ds, const sb_params
             case SBI_SAMBA:
             case SBI_SAMBA_PROGRESSIVE: ok = sbi_request_has_distance(r, i); break;
             case SBI_WEIGHTED: ok = r->weighting != SBI_WEIGH_GSC || (r->tree && r->tree->tip_of[i] >= 0); break;
-            case SBI_GRID: ok = !isnan(ds->lat[i]); break;
+            case SBI_GRID:
+            case SBI_PERKINS: ok = !isnan(ds->lat[i]); break;
             case SBI_QUOTA:
             case SBI_GM: ok = r->stratum_of[i] != SIZE_MAX; break;
             case SBI_DV: ok = r->tree && r->tree->tip_of[i] >= 0; break;

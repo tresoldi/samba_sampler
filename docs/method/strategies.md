@@ -110,6 +110,15 @@ On trees with long polytomies, as the ones derived from Glottolog are, GSC
 weights are close to uniform; they matter on resolved trees such as
 `bouckaert2025`.
 
+**perkins.** After Perkins (1980, 1992), as described by Bybee (1985: 25)
+and Dryer (1989: 261): no two languages from the same family and no two from
+the same area. Perkins's areas were cultural (Kenny 1974, after Murdock),
+which the bundle does not have; here they are the cells of the `grid`
+strategy, of `cell` degrees. The eligible languages are taken in random order,
+each kept if its family and its cell are still free, until k or as many as
+can be: about 48 languages with 20-degree cells, 96 with 10, 160 with 5.
+Perkins drew 50 languages from about as many cultural areas.
+
 ## Several samples
 
 `samples` draws that many samples one after the other from the same random

@@ -18,7 +18,8 @@ is superseded; its API is not kept (see docs/guide/migration.md).
 - The Genus–Macroarea method (`gm`, Miestamo et al. 2016) over Dryer's six
   areas, now a bundle column (`dryer_area`), and a provisional Diversity
   Value method (`dv`, Rijkhoff et al. 1993) from Cysouw's (2005) statement
-  of the formula.
+  of the formula; Perkins's (1992) one language per family and per area
+  (`perkins`), with grid cells for his cultural areas.
 - Dryer's (1989, 1992) area test of a yes/no column in `evaluate` (`test`).
 - Several samples with overlap control (`max_uses`).
 - Measures: coverage of genera, families and macroareas, duplicates, PD, MPD,

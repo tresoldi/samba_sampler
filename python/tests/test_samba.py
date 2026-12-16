@@ -60,7 +60,7 @@ def test_every_strategy_respects_filters_and_caps(world, strategy):
     kw = {"k": 25, "seed": 3, "where": {"macroarea": "Africa"}, "require": ["grambank"], "max_per_family": 3}
     if strategy == "samba":
         kw["candidates"] = 20
-    if strategy == "grid":
+    if strategy in ("grid", "perkins"):
         kw["cell"] = 3
     r = world.sample(strategy, **kw)
     area = dict(zip(world.ids, world.column("macroarea")))
