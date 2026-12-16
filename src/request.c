@@ -375,11 +375,23 @@ static sb_status scale_sources(sbi_request *r, const size_t *langs, size_t m, sb
                 if (s->matrix->pairs < m * (m - 1) / 2) max = s->matrix->max;
                 free(in);
             } else {
-                for (i = 0; i < m; i++)
+                /* the distance grows with the chord: find the longest chord, then measure that pair only */
+                const sb_dataset *ds = r->ds;
+                double best = -1.0;
+                size_t bi = 0, bj = 0;
+                for (i = 0; i < m; i++) {
+                    double x = ds->ux[langs[i]], y = ds->uy[langs[i]], z = ds->uz[langs[i]];
                     for (j = i + 1; j < m; j++) {
-                        double d = sbi_geo_distance(r->ds, langs[i], langs[j]);
-                        if (d > max) max = d;
+                        double dx = x - ds->ux[langs[j]], dy = y - ds->uy[langs[j]], dz = z - ds->uz[langs[j]];
+                        double c2 = dx * dx + dy * dy + dz * dz;
+                        if (c2 > best) {
+                            best = c2;
+                            bi = i;
+                            bj = j;
+                        }
                     }
+                }
+                max = sbi_geo_distance(ds, langs[bi], langs[bj]);
             }
             s->scale = max > 0.0 ? max : 1.0;
         } else {
