@@ -1,0 +1,205 @@
+/* quota, grid and weighted strategies, and overlap control across samples (max_uses). */
+#include <stdlib.h>
+
+#include "check.h"
+#include "fixture.h"
+
+static sb_result *draw(const sb_dataset *ds, const char *const *kv, sb_status *st) {
+    sb_params *p = params(kv);
+    sb_result *r = NULL;
+    sb_error err;
+    *st = p ? sb_sample(ds, p, &r, &err) : SB_ERR_ARGUMENT;
+    sb_params_free(p);
+    return r;
+}
+
+static size_t count_attr(const sb_dataset *ds, const size_t *m, size_t n, const char *col, const char *v) {
+    size_t i, k = 0;
+    for (i = 0; i < n; i++) k += strcmp(sb_dataset_attribute(ds, m[i], col), v) == 0;
+    return k;
+}
+
+/* languages of the sample whose macroarea starts with `area` */
+static size_t in_area(const sb_dataset *ds, const size_t *m, size_t n, const char *area) {
+    size_t i, k = 0;
+    for (i = 0; i < n; i++) k += strncmp(sb_dataset_attribute(ds, m[i], "macroarea"), area, strlen(area)) == 0;
+    return k;
+}
+
+static size_t index_of(const sb_dataset *ds, const char *id) { return (size_t)sb_dataset_index(ds, id); }
+
+/* how often `id` is the single language drawn by k=1 with seeds 0 .. n - 1 */
+static double frequency(const sb_dataset *ds, const char *weighting, const char *id, int n) {
+    char seed[32], w[32];
+    int s, hits = 0;
+    snprintf(w, sizeof w, "weighting=%s", weighting);
+    for (s = 0; s < n; s++) {
+        const char *kv[] = {"strategy=weighted", "k=1", w, seed, NULL};
+        sb_status st;
+        sb_result *r;
+        snprintf(seed, sizeof seed, "seed=%d", s);
+        r = draw(ds, kv, &st);
+        if (r && sb_result_members(r, 0)[0] == index_of(ds, id)) hits++;
+        sb_result_free(r);
+    }
+    return (double)hits / n;
+}
+
+int main(void) {
+    sb_dataset *ds = fixture();
+    sb_status st;
+    sb_result *r;
+    size_t s;
+    CHECK(ds != NULL);
+
+    /*
+     * quota on macroareas (a language's first): Eurasia a1-a5 (genera A1, A2),
+     * Africa b1-b3 (B1, B2), South America c1-c4 (C1), Papunesia i1.
+     */
+    {
+        const char *kv[] = {"strategy=quota", "k=6", "samples=30", NULL};
+        r = draw(ds, kv, &st);
+        CHECK(st == SB_OK);
+        for (s = 0; r && s < 30; s++) {
+            const size_t *m = sb_result_members(r, s);
+            CHECK(in_area(ds, m, 6, "Eurasia") == 2 && in_area(ds, m, 6, "Africa") == 2);
+            CHECK(in_area(ds, m, 6, "South America") == 1 && in_area(ds, m, 6, "Papunesia") == 1);
+            /* one per genus first: Eurasia's two are from A1 and A2 */
+            CHECK(count_attr(ds, m, 6, "genus", "A1") == 1 && count_attr(ds, m, 6, "genus", "A2") == 1);
+            CHECK(count_attr(ds, m, 6, "genus", "B1") == 1 && count_attr(ds, m, 6, "genus", "B2") == 1);
+        }
+        sb_result_free(r);
+    }
+    {
+        /* genera 2, 2, 1, 1 for k = 3: one each to Eurasia and Africa, the third to either of the others */
+        const char *kv[] = {"strategy=quota", "k=3", "samples=40", NULL};
+        size_t sa = 0, pap = 0;
+        r = draw(ds, kv, &st);
+        CHECK(st == SB_OK);
+        for (s = 0; r && s < 40; s++) {
+            const size_t *m = sb_result_members(r, s);
+            CHECK(in_area(ds, m, 3, "Eurasia") == 1 && in_area(ds, m, 3, "Africa") == 1);
+            sa += in_area(ds, m, 3, "South America");
+            pap += in_area(ds, m, 3, "Papunesia");
+        }
+        CHECK(sa + pap == 40 && sa > 5 && pap > 5);
+        sb_result_free(r);
+    }
+    {
+        /* equal shares of 8: Papunesia holds one, the spare goes to one of the others */
+        const char *kv[] = {"strategy=quota", "k=8", "allocation=equal", "samples=20", NULL};
+        r = draw(ds, kv, &st);
+        CHECK(st == SB_OK);
+        for (s = 0; r && s < 20; s++) {
+            const size_t *m = sb_result_members(r, s);
+            size_t eu = in_area(ds, m, 8, "Eurasia"), af = in_area(ds, m, 8, "Africa");
+            size_t am = in_area(ds, m, 8, "South America");
+            CHECK(in_area(ds, m, 8, "Papunesia") == 1 && eu + af + am == 7);
+            CHECK(eu >= 2 && eu <= 3 && af >= 2 && af <= 3 && am >= 2 && am <= 3);
+        }
+        sb_result_free(r);
+    }
+    {
+        /* by languages, 5 : 3 : 4 : 1 of 13, so everything */
+        const char *kv[] = {"strategy=quota", "k=13", "allocation=languages", NULL};
+        const char *kv2[] = {"strategy=quota", "k=4", "quota_min=1", "allocation=languages", NULL};
+        const char *kv3[] = {"strategy=quota", "k=3", "quota_min=1", NULL};
+        const char *kv4[] = {"strategy=quota", "k=3", "stratum=nothing", NULL};
+        const char *kv5[] = {"strategy=quota", "k=6", "stratum=family", "allocation=equal", NULL};
+        r = draw(ds, kv, &st);
+        CHECK(st == SB_OK && sb_result_size(r, 0) == 13);
+        sb_result_free(r);
+        r = draw(ds, kv2, &st);
+        CHECK(st == SB_OK);
+        if (r) {
+            const size_t *m = sb_result_members(r, 0);
+            CHECK(in_area(ds, m, 4, "Eurasia") == 1 && in_area(ds, m, 4, "Papunesia") == 1);
+        }
+        sb_result_free(r);
+        r = draw(ds, kv3, &st);
+        CHECK(st == SB_ERR_INFEASIBLE && !r);
+        r = draw(ds, kv4, &st);
+        CHECK(st == SB_ERR_MISSING && !r);
+        r = draw(ds, kv5, &st); /* families A, B, C, i1: 2, 2, 1, 1 or so; every family present */
+        CHECK(st == SB_OK);
+        if (r) {
+            const size_t *m = sb_result_members(r, 0);
+            CHECK(count_attr(ds, m, 6, "family", "A") >= 1 && count_attr(ds, m, 6, "family", "B") >= 1);
+            CHECK(count_attr(ds, m, 6, "family", "C") >= 1 && count_attr(ds, m, 6, "family", "i1") == 1);
+        }
+        sb_result_free(r);
+    }
+
+    /* grid of 10 degrees: cells {a1 a2 a3}, {a4 a5}, {b1}, {b2 b3}, {c1 .. c4}; i1 has no coordinates */
+    {
+        const char *kv[] = {"strategy=grid", "samples=20", NULL};
+        const char *kv2[] = {"strategy=grid", "k=6", NULL};
+        r = draw(ds, kv, &st);
+        CHECK(st == SB_OK);
+        for (s = 0; r && s < 20; s++) {
+            const size_t *m = sb_result_members(r, s);
+            CHECK(sb_result_size(r, s) == 5);
+            CHECK(count_attr(ds, m, 5, "genus", "A1") == 1 && count_attr(ds, m, 5, "genus", "A2") == 1);
+            CHECK(count_attr(ds, m, 5, "family", "B") == 2 && count_attr(ds, m, 5, "family", "C") == 1);
+            CHECK(m[0] == index_of(ds, "b1") || m[1] == index_of(ds, "b1") || m[2] == index_of(ds, "b1") ||
+                  m[3] == index_of(ds, "b1") || m[4] == index_of(ds, "b1"));
+        }
+        sb_result_free(r);
+        r = draw(ds, kv2, &st);
+        CHECK(st == SB_ERR_INFEASIBLE);
+        {
+            sb_params *p = sb_params_new();
+            CHECK(sb_params_set(p, "cell", "0.4", NULL) == SB_ERR_PARSE);
+            sb_params_free(p);
+        }
+    }
+
+    /* weighted: by genus, each of 6 genera has 1/6; by family, the isolate 1/4; GSC on the tree */
+    {
+        double f = frequency(ds, "genus", "b3", 3000);
+        CHECK(f > 0.14 && f < 0.19);
+        f = frequency(ds, "family", "i1", 3000);
+        CHECK(f > 0.22 && f < 0.28);
+        /*
+         * GSC by hand: A1 tips 0.3 + 0.5/3 + 0.2/5 -> 0.5067 each; A2 tips 0.2 + 0.3 + 0.04 = 0.54;
+         * b1, b2 0.1 + 0.4 + 0.1 * (0.5/1.9) = 0.5263; b3 0.9 + 0.1 * 0.9/1.9 = 0.9474;
+         * c1 0.4 + 0.6/4; i1 1.0. Sum 7.5 or so: i1 about 0.133.
+         */
+        f = frequency(ds, "gsc", "i1", 3000);
+        CHECK(f > 0.11 && f < 0.16);
+    }
+    {
+        const char *kv[] = {"strategy=weighted", "k=13", NULL};
+        const char *kv2[] = {"strategy=weighted", "k=5", "max_per_family=1", NULL};
+        r = draw(ds, kv, &st);
+        CHECK(st == SB_OK && sb_result_size(r, 0) == 13);
+        sb_result_free(r);
+        r = draw(ds, kv2, &st);
+        CHECK(st == SB_ERR_INFEASIBLE);
+    }
+
+    /* max_uses: no language in more than that many samples */
+    {
+        const char *kv[] = {"k=4", "samples=3", "max_uses=1", NULL};
+        const char *kv2[] = {"k=4", "samples=4", "max_uses=1", NULL};
+        const char *kv3[] = {"k=3", "samples=6", "max_uses=2", NULL};
+        size_t uses[16] = {0}, i;
+        r = draw(ds, kv, &st);
+        CHECK(st == SB_OK);
+        for (s = 0; r && s < 3; s++)
+            for (i = 0; i < 4; i++) uses[sb_result_members(r, s)[i]]++;
+        for (i = 0; i < 13; i++) CHECK(uses[i] <= 1);
+        sb_result_free(r);
+        r = draw(ds, kv2, &st);
+        CHECK(st == SB_ERR_INFEASIBLE);
+        memset(uses, 0, sizeof uses);
+        r = draw(ds, kv3, &st);
+        CHECK(st == SB_OK);
+        for (s = 0; r && s < 6; s++)
+            for (i = 0; i < 3; i++) uses[sb_result_members(r, s)[i]]++;
+        for (i = 0; i < 13; i++) CHECK(uses[i] <= 2);
+        sb_result_free(r);
+    }
+    sb_dataset_free(ds);
+    DONE();
+}

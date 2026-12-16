@@ -16,7 +16,7 @@ const { Samba } = require(path.join(root, "web", "samba-api.js"));
   for (const c of golden.cases) {
     const r = samba.sample(c.params);
     const e = samba.evaluate(r.samples[0], { baseline: 50, seed: 1, distance: "tree,geo", between: "0.5" });
-    out.cases.push({ ids: r.samples[0], recipe: r.recipe, evaluation: e });
+    out.cases.push({ samples: r.samples, recipe: r.recipe, evaluation: e });
   }
   try {
     samba.sample({ strategy: "random", k: 5, where: { macroarea: "Atlantis" } });

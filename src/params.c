@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef enum kind { TEXT, COUNT, SEED, FRACTION, CHOICE, BETWEEN } kind;
+typedef enum kind { TEXT, COUNT, SEED, FRACTION, CHOICE, BETWEEN, DEGREES } kind;
 
 typedef struct spec {
     const char *name;
@@ -15,7 +15,8 @@ typedef struct spec {
 
 /* The order here is the order of the recipe. */
 static const spec SPECS[SBI_NKEYS] = {
-    {"strategy", "random", CHOICE, "|random|genus|family|greedy-pd|maxmin|samba|samba-progressive|"},
+    {"strategy", "random", CHOICE,
+     "|random|genus|family|greedy-pd|maxmin|samba|samba-progressive|weighted|grid|quota|"},
     {"k", "0", COUNT, NULL},
     {"samples", "1", COUNT, NULL},
     {"seed", "0", SEED, NULL},
@@ -35,6 +36,12 @@ static const spec SPECS[SBI_NKEYS] = {
     {"candidates", "1000", COUNT, NULL},
     {"pool", "0.1", FRACTION, NULL},
     {"baseline", "0", COUNT, NULL},
+    {"max_uses", "0", COUNT, NULL},
+    {"stratum", "macroarea", TEXT, NULL},
+    {"allocation", "genera", CHOICE, "|languages|genera|equal|"},
+    {"quota_min", "0", COUNT, NULL},
+    {"cell", "10", DEGREES, NULL},
+    {"weighting", "gsc", CHOICE, "|genus|family|gsc|"},
 };
 
 const char *sbi_key_name(sbi_key k) { return SPECS[k].name; }
@@ -93,6 +100,12 @@ sb_status sb_params_set(sb_params *p, const char *key, const char *value, sb_err
         if (strcmp(value, "root") != 0 &&
             (!sbi_parse_double(value, strlen(value), &v) || !(v >= 0.0) || v == HUGE_VAL))
             return sbi_fail(err, SB_ERR_PARSE, "between must be root or a number >= 0, not %s", value);
+        break;
+    }
+    case DEGREES: {
+        double v;
+        if (!sbi_parse_double(value, strlen(value), &v) || !(v >= 0.5 && v <= 90.0))
+            return sbi_fail(err, SB_ERR_PARSE, "%s must be between 0.5 and 90 degrees, not %s", key, value);
         break;
     }
     case SEED:

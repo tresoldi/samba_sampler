@@ -11,7 +11,11 @@ is superseded; its API is not kept (see docs/guide/migration.md).
 - Strategies: random and constrained random (filters, caps), one per genus or
   family, greedy phylogenetic diversity, max-min dispersion, SAMBA standard
   and progressive (redefined: mean over pairs, scaled and weighted distance
-  sources).
+  sources), stratified quotas (`quota`: strata from any column, shares by
+  genera, languages or equal, with a minimum), equal-area spatial cells
+  (`grid`), and weighted draws (`weighted`: by genus, by family, or GSC tree
+  weights).
+- Several samples with overlap control (`max_uses`).
 - Measures: coverage of genera, families and macroareas, duplicates, PD, MPD,
   MNTD, geographic spread, distance score, and percentiles against random
   samples under the same conditions.
@@ -22,5 +26,7 @@ is superseded; its API is not kept (see docs/guide/migration.md).
 - A versioned bundle built from glottogenera 1.5.0: 7,674 languages, the
   genera and trees of four models, availability flags for Glottolog, ASJP,
   WALS, Grambank, PHOIBLE and Lexibank.
-- The Python package `samba_sampler` (Python ≥ 3.12, abi3 wheels).
+- The Python package `samba_sampler` (Python ≥ 3.12, abi3 wheels), the R
+  package `sambasampler`, and a WebAssembly build with a JavaScript API, all
+  giving the same samples.
 - Licence: MIT for the code.

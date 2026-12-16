@@ -10,7 +10,8 @@
 #' @useDynLib sambasampler, .registration = TRUE
 NULL
 
-samba_strategies <- c("random", "genus", "family", "greedy-pd", "maxmin", "samba", "samba-progressive")
+samba_strategies <- c("random", "genus", "family", "greedy-pd", "maxmin", "samba", "samba-progressive",
+                      "weighted", "grid", "quota")
 
 # A parameter value as the C library reads it (as samba_sampler._param in Python).
 param_value <- function(key, value) {

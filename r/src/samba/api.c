@@ -47,6 +47,7 @@ sb_status sb_sample(const sb_dataset *ds, const sb_params *p, sb_result **out, s
     sbi_request r;
     sbi_rng rng;
     sb_result *res;
+    size_t *uses = NULL;
     size_t s;
     sb_status st;
     if (!out) return sbi_fail(err, SB_ERR_ARGUMENT, "no output");
@@ -73,7 +74,20 @@ sb_status sb_sample(const sb_dataset *ds, const sb_params *p, sb_result **out, s
         }
         st = sbi_strategy_run(&r, &rng, res->members[s], &res->size[s], err);
         if (st != SB_OK) break;
+        /* overlap control: a language in max_uses samples leaves the eligible languages */
+        if (r.max_uses) {
+            size_t i, kept = 0;
+            if (!uses && !(uses = sbi_calloc(ds->n ? ds->n : 1, sizeof *uses))) {
+                st = sbi_fail(err, SB_ERR_NOMEM, "out of memory");
+                break;
+            }
+            for (i = 0; i < res->size[s]; i++) uses[res->members[s][i]]++;
+            for (i = 0; i < r.m; i++)
+                if (uses[r.eligible[i]] < r.max_uses) r.eligible[kept++] = r.eligible[i];
+            r.m = kept;
+        }
     }
+    free(uses);
     if (st == SB_OK) {
         res->recipe = r.recipe;
         r.recipe = NULL;

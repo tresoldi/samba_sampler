@@ -13,7 +13,8 @@ test_that("the golden samples are reproduced exactly (as in Python and WebAssemb
     params <- stats::setNames(lapply(pairs, function(p) paste(p[-1], collapse = "=")),
                               vapply(pairs, `[`, character(1), 1))
     r <- do.call(samba_sample, c(list(world), params))
-    expect_identical(r$samples[[1]], strsplit(golden$ids[i], ",", fixed = TRUE)[[1]], info = golden$params[i])
+    want <- lapply(strsplit(golden$samples[i], "|", fixed = TRUE)[[1]], function(s) strsplit(s, ",", fixed = TRUE)[[1]])
+    expect_identical(r$samples, want, info = golden$params[i])
   }
 })
 

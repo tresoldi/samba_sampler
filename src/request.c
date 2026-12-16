@@ -17,6 +17,9 @@ void sbi_request_free(sbi_request *r) {
     free(r->eligible);
     free(r->genus_of);
     free(r->family_of);
+    free(r->stratum_of);
+    for (i = 0; i < r->nstrata; i++) free(r->stratum_names[i]);
+    free(r->stratum_names);
     for (i = 0; i < r->nsources; i++) free(r->sources[i].sorted);
     free(r->sources);
     free(r->recipe);
@@ -151,6 +154,44 @@ static sb_status groups(const sb_dataset *ds, const char *column, size_t **out, 
         }
         g[i] = sbi_index_get(&ix, v, strlen(v));
         if (!existed) (*count)++;
+    }
+    sbi_index_free(&ix);
+    return SB_OK;
+}
+
+/* Groups by the first `;`-separated item of a column's values (strata). */
+static sb_status first_item_groups(sbi_request *r, const char *column, sb_error *err) {
+    const sb_dataset *ds = r->ds;
+    size_t col = sbi_dataset_column(ds, column), i, cap = 0;
+    sbi_index ix;
+    r->stratum_of = sbi_alloc(ds->n, sizeof *r->stratum_of);
+    if (!r->stratum_of) return sbi_fail(err, SB_ERR_NOMEM, "out of memory");
+    for (i = 0; i < ds->n; i++) r->stratum_of[i] = SIZE_MAX;
+    if (col == SIZE_MAX) return SB_OK;
+    if (!sbi_index_init(&ix, 64)) return sbi_fail(err, SB_ERR_NOMEM, "out of memory");
+    for (i = 0; i < ds->n; i++) {
+        const char *v = ds->values[col][i];
+        size_t len, g;
+        if (!v || !*v) continue;
+        len = strcspn(v, ";");
+        if (!len) continue;
+        g = sbi_index_get(&ix, v, len);
+        if (g == SIZE_MAX) {
+            char *name = sbi_strndup(v, len);
+            bool existed;
+            if (!name || !sbi_reserve((void **)&r->stratum_names, &cap, r->nstrata + 1, sizeof *r->stratum_names)) {
+                free(name);
+                sbi_index_free(&ix);
+                return sbi_fail(err, SB_ERR_NOMEM, "out of memory");
+            }
+            r->stratum_names[r->nstrata] = name;
+            g = r->nstrata++;
+            if (!sbi_index_put(&ix, name, g, &existed)) {
+                sbi_index_free(&ix);
+                return sbi_fail(err, SB_ERR_NOMEM, "out of memory");
+            }
+        }
+        r->stratum_of[i] = g;
     }
     sbi_index_free(&ix);
     return SB_OK;
@@ -400,7 +441,12 @@ static sb_status make_recipe(sbi_request *r, const sb_params *p, const char *tre
 }
 
 static const char *const STRATEGIES[] = {"random", "genus", "family", "greedy-pd", "maxmin", "samba",
-                                         "samba-progressive"};
+                                         "samba-progressive", "weighted", "grid", "quota"};
+#define NSTRATEGIES (sizeof STRATEGIES / sizeof *STRATEGIES)
+
+static bool needs_distance(sbi_strategy s) {
+    return s == SBI_MAXMIN || s == SBI_SAMBA || s == SBI_SAMBA_PROGRESSIVE;
+}
 
 sb_status sbi_request_init(sbi_request *r, const sb_dataset *ds, const sb_params *p, bool sampling, sb_error *err) {
     sb_status st;
@@ -411,7 +457,7 @@ sb_status sbi_request_init(sbi_request *r, const sb_dataset *ds, const sb_params
     memset(r, 0, sizeof *r);
     r->ds = ds;
     if (!ds || !ds->loaded) return sbi_fail(err, SB_ERR_ARGUMENT, "the dataset has no languages");
-    for (s = 0; s < 7; s++)
+    for (s = 0; s < (int)NSTRATEGIES; s++)
         if (strcmp(sbi_param(p, SBI_STRATEGY), STRATEGIES[s]) == 0) r->strategy = (sbi_strategy)s;
     r->k = count_value(sbi_param(p, SBI_K));
     r->samples = count_value(sbi_param(p, SBI_SAMPLES));
@@ -419,6 +465,15 @@ sb_status sbi_request_init(sbi_request *r, const sb_dataset *ds, const sb_params
     r->baseline = count_value(sbi_param(p, SBI_BASELINE));
     r->max_per_genus = count_value(sbi_param(p, SBI_MAX_PER_GENUS));
     r->max_per_family = count_value(sbi_param(p, SBI_MAX_PER_FAMILY));
+    r->max_uses = count_value(sbi_param(p, SBI_MAX_USES));
+    r->quota_min = count_value(sbi_param(p, SBI_QUOTA_MIN));
+    r->allocation = strcmp(sbi_param(p, SBI_ALLOCATION), "languages") == 0 ? SBI_ALLOC_LANGUAGES
+                    : strcmp(sbi_param(p, SBI_ALLOCATION), "equal") == 0   ? SBI_ALLOC_EQUAL
+                                                                             : SBI_ALLOC_GENERA;
+    r->weighting = strcmp(sbi_param(p, SBI_WEIGHTING), "genus") == 0    ? SBI_WEIGH_GENUS
+                   : strcmp(sbi_param(p, SBI_WEIGHTING), "family") == 0 ? SBI_WEIGH_FAMILY
+                                                                          : SBI_WEIGH_GSC;
+    sbi_parse_double(sbi_param(p, SBI_CELL), strlen(sbi_param(p, SBI_CELL)), &r->cell);
     sbi_parse_double(sbi_param(p, SBI_POOL), strlen(sbi_param(p, SBI_POOL)), &r->pool);
     seed_text = sbi_param(p, SBI_SEED);
     if (!sbi_parse_u64(seed_text, strlen(seed_text), &r->seed)) r->seed = sbi_fnv1a(seed_text, strlen(seed_text));
@@ -468,6 +523,12 @@ sb_status sbi_request_init(sbi_request *r, const sb_dataset *ds, const sb_params
     st = groups(ds, sbi_param(p, SBI_FAMILY), &r->family_of, &r->nfamilies, err);
     if (st != SB_OK) goto fail;
     r->macro_col = sbi_dataset_column(ds, sbi_param(p, SBI_MACROAREA));
+    st = first_item_groups(r, sbi_param(p, SBI_STRATUM), err);
+    if (st != SB_OK) goto fail;
+    if (r->strategy == SBI_QUOTA && sbi_dataset_column(ds, sbi_param(p, SBI_STRATUM)) == SIZE_MAX) {
+        st = sbi_fail(err, SB_ERR_MISSING, "no stratum column %s", sbi_param(p, SBI_STRATUM));
+        goto fail;
+    }
     if (r->strategy == SBI_GENUS_ONE && sbi_dataset_column(ds, sbi_param(p, SBI_GENUS)) == SIZE_MAX) {
         st = sbi_fail(err, SB_ERR_MISSING, "no genus column %s", sbi_param(p, SBI_GENUS));
         goto fail;
@@ -490,16 +551,14 @@ sb_status sbi_request_init(sbi_request *r, const sb_dataset *ds, const sb_params
         st = each_item(sbi_param(p, SBI_DISTANCE), ',', add_source, &sc, err);
         if (st != SB_OK) {
             /* evaluation without any usable source reports NaN scores instead */
-            bool needed = sampling && (r->strategy == SBI_MAXMIN || r->strategy == SBI_SAMBA ||
-                                       r->strategy == SBI_SAMBA_PROGRESSIVE);
+            bool needed = sampling && needs_distance(r->strategy);
             if (needed || st != SB_ERR_MISSING) goto fail;
             free(r->sources);
             r->sources = NULL;
             r->nsources = 0;
             st = SB_OK;
         }
-        if (r->nsources == 0 && sampling &&
-            (r->strategy == SBI_MAXMIN || r->strategy == SBI_SAMBA || r->strategy == SBI_SAMBA_PROGRESSIVE)) {
+        if (r->nsources == 0 && sampling && needs_distance(r->strategy)) {
             st = sbi_fail(err, SB_ERR_ARGUMENT, "the strategy needs a distance");
             goto fail;
         }
@@ -526,6 +585,9 @@ sb_status sbi_request_init(sbi_request *r, const sb_dataset *ds, const sb_params
             case SBI_MAXMIN:
             case SBI_SAMBA:
             case SBI_SAMBA_PROGRESSIVE: ok = sbi_request_has_distance(r, i); break;
+            case SBI_WEIGHTED: ok = r->weighting != SBI_WEIGH_GSC || (r->tree && r->tree->tip_of[i] >= 0); break;
+            case SBI_GRID: ok = !isnan(ds->lat[i]); break;
+            case SBI_QUOTA: ok = r->stratum_of[i] != SIZE_MAX; break;
             case SBI_GENUS_ONE: ok = r->genus_of[i] != SIZE_MAX; break;
             case SBI_FAMILY_ONE: ok = r->family_of[i] != SIZE_MAX; break;
             case SBI_RANDOM: break;

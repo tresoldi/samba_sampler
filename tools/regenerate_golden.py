@@ -21,6 +21,12 @@ CASES = [
     {"strategy": "maxmin", "k": 20, "seed": 5, "distance": "tree,geo"},
     {"strategy": "samba", "k": 20, "seed": 6, "candidates": 50, "distance": "tree*2,geo", "scaling": "quantile"},
     {"strategy": "samba-progressive", "k": 20, "seed": 7, "distance": "geo,tree:upgma-asjp", "scaling": "zscore"},
+    {"strategy": "quota", "k": 20, "seed": 8},
+    {"strategy": "quota", "k": 20, "seed": 9, "allocation": "equal", "quota_min": 2, "require": "grambank"},
+    {"strategy": "grid", "k": 20, "seed": 10, "cell": 7.5},
+    {"strategy": "weighted", "k": 20, "seed": 11},
+    {"strategy": "weighted", "k": 20, "seed": 12, "weighting": "family", "between": 0.5},
+    {"strategy": "genus", "k": 10, "seed": 13, "samples": 3, "max_uses": 1},
 ]
 
 
@@ -29,7 +35,7 @@ def main():
     cases = []
     for params in CASES:
         r = world.sample(**params)
-        cases.append({"params": params, "ids": r.ids, "recipe": r.recipe})
+        cases.append({"params": params, "ids": r.ids, "samples": r.samples, "recipe": r.recipe})
     out = {"bundle": world.label, "samba": samba.__version__, "cases": cases}
     (ROOT / "tests" / "golden" / "samples.json").write_text(json.dumps(out, indent=1) + "\n")
     print(f"{len(cases)} cases")

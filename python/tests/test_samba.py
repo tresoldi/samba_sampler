@@ -60,6 +60,8 @@ def test_every_strategy_respects_filters_and_caps(world, strategy):
     kw = {"k": 25, "seed": 3, "where": {"macroarea": "Africa"}, "require": ["grambank"], "max_per_family": 3}
     if strategy == "samba":
         kw["candidates"] = 20
+    if strategy == "grid":
+        kw["cell"] = 3
     r = world.sample(strategy, **kw)
     area = dict(zip(world.ids, world.column("macroarea")))
     grambank = dict(zip(world.ids, world.column("grambank")))
@@ -144,4 +146,40 @@ def test_golden_samples(world):
     golden = json.loads((samba.bundle_path().parent.parent / "tests" / "golden" / "samples.json").read_text())
     for case in golden["cases"]:
         r = world.sample(**case["params"])
-        assert r.ids == case["ids"], case["params"]
+        assert r.samples == case["samples"], case["params"]
+        assert r.recipe == case["recipe"]
+
+
+def test_quota_allocation(world):
+    """Shares of k by stratum: in proportion to genera, languages or equally, after a minimum."""
+    area = {i: a.split(";")[0] for i, a in zip(world.ids, world.column("macroarea"), strict=True)}
+    genus = dict(zip(world.ids, world.column("genus"), strict=True))
+
+    def shares(**kw):
+        r = world.sample("quota", k=60, seed=1, **kw)
+        out: dict[str, int] = {}
+        for x in r.ids:
+            out[area[x]] = out.get(area[x], 0) + 1
+        return out, r
+
+    equal, _ = shares(allocation="equal")
+    assert sorted(equal.values()) == [10] * 6
+    _, r = shares()
+    assert len({genus[x] for x in r.ids}) == 60  # one per genus while genera last
+    floor, _ = shares(allocation="languages", quota_min=8)
+    assert min(floor.values()) >= 8
+    with pytest.raises(samba.SambaError, match="quota_min"):
+        world.sample("quota", k=10, quota_min=2)
+
+
+def test_overlap_control(world):
+    r = world.sample("family", k=50, samples=5, seed=2, max_uses=1)
+    flat = [x for s in r.samples for x in s]
+    assert len(flat) == 250 and len(set(flat)) == 250
+
+
+def test_weighted_by_family_reaches_more_families(world):
+    family = dict(zip(world.ids, world.column("family"), strict=True))
+    by_family = world.sample("weighted", k=100, seed=4, weighting="family").ids
+    plain = world.sample("random", k=100, seed=4).ids
+    assert len({family[x] for x in by_family}) > len({family[x] for x in plain}) + 30

@@ -8,8 +8,8 @@ same bundle gives the same samples on every platform.
 
 | key | default | meaning |
 | --- | --- | --- |
-| `strategy` | `random` | `random`, `genus`, `family`, `greedy-pd`, `maxmin`, `samba`, `samba-progressive` ([strategies](../method/strategies.md)) |
-| `k` | `0` | sample size; for `genus` and `family`, 0 means one per group |
+| `strategy` | `random` | `random`, `genus`, `family`, `greedy-pd`, `maxmin`, `samba`, `samba-progressive`, `quota`, `grid`, `weighted` ([strategies](../method/strategies.md)) |
+| `k` | `0` | sample size; for `genus`, `family` and `grid`, 0 means one per group or cell |
 | `samples` | `1` | number of samples, drawn one after the other from the same random stream |
 | `seed` | `0` | a whole number, or any text (hashed with FNV-1a) |
 | `ids` | (all) | comma-separated identifiers: the universe is only these |
@@ -27,6 +27,12 @@ same bundle gives the same samples on every platform.
 | `candidates` | `1000` | `samba`: the number of random samples compared |
 | `pool` | `0.1` | `samba-progressive`: the share of remaining languages considered at each step |
 | `baseline` | `0` | `evaluate`: the number of random samples for the percentiles |
+| `max_uses` | `0` (none) | with several `samples`: the most samples a language may appear in (`1`: disjoint samples) |
+| `stratum` | `macroarea` | `quota`: the column of strata (a language belongs to its first `;`-separated value) |
+| `allocation` | `genera` | `quota`: shares in proportion to `genera`, `languages`, or `equal` |
+| `quota_min` | `0` | `quota`: the least each stratum gets (or all it has) before the proportional shares |
+| `cell` | `10` | `grid`: the cell size in degrees, 0.5 to 90 |
+| `weighting` | `gsc` | `weighted`: `genus`, `family` or `gsc` (tree weights) |
 
 ## The universe and the eligible languages
 

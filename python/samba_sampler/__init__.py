@@ -24,7 +24,8 @@ from . import _native
 __version__ = "1.0.0.dev0"
 __all__ = ["STRATEGIES", "Dataset", "Result", "SambaError", "bundle_path", "great_circle_km", "load"]
 
-STRATEGIES = ("random", "genus", "family", "greedy-pd", "maxmin", "samba", "samba-progressive")
+STRATEGIES = ("random", "genus", "family", "greedy-pd", "maxmin", "samba", "samba-progressive", "weighted", "grid",
+              "quota")
 
 
 class SambaError(ValueError):

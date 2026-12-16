@@ -17,10 +17,15 @@ typedef enum sbi_strategy {
     SBI_GREEDY_PD,
     SBI_MAXMIN,
     SBI_SAMBA,
-    SBI_SAMBA_PROGRESSIVE
+    SBI_SAMBA_PROGRESSIVE,
+    SBI_WEIGHTED,
+    SBI_GRID,
+    SBI_QUOTA
 } sbi_strategy;
 
 typedef enum sbi_source_kind { SBI_SRC_TREE, SBI_SRC_GEO, SBI_SRC_MATRIX } sbi_source_kind;
+typedef enum sbi_allocation { SBI_ALLOC_LANGUAGES, SBI_ALLOC_GENERA, SBI_ALLOC_EQUAL } sbi_allocation;
+typedef enum sbi_weighting { SBI_WEIGH_GENUS, SBI_WEIGH_FAMILY, SBI_WEIGH_GSC } sbi_weighting;
 typedef enum sbi_scaling { SBI_SCALE_MAX, SBI_SCALE_QUANTILE, SBI_SCALE_ZSCORE } sbi_scaling;
 
 typedef struct sbi_source {
@@ -37,7 +42,10 @@ typedef struct sbi_source {
 typedef struct sbi_request {
     const sb_dataset *ds;
     sbi_strategy strategy;
-    size_t k, samples, candidates, baseline, max_per_genus, max_per_family;
+    size_t k, samples, candidates, baseline, max_per_genus, max_per_family, max_uses, quota_min;
+    sbi_allocation allocation;
+    sbi_weighting weighting;
+    double cell;
     double pool;
     uint64_t seed;
     /* the universe after the filters, and the eligible languages for the strategy (a subset) */
@@ -48,6 +56,10 @@ typedef struct sbi_request {
     /* per dataset language: genus and family group numbers (SIZE_MAX if no value or no column) */
     size_t *genus_of, *family_of;
     size_t ngenera, nfamilies;
+    /* per dataset language: stratum (the first item of the `stratum` column), SIZE_MAX if none */
+    size_t *stratum_of;
+    size_t nstrata;
+    char **stratum_names;
     size_t macro_col;
     const sbi_tree *tree;
     sbi_source *sources;

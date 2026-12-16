@@ -58,7 +58,7 @@ endif()
 
 if(SAMBA_BUILD_TESTS)
     enable_testing()
-    foreach(t core rng dmath dataset tree strategies evaluate)
+    foreach(t core rng dmath dataset tree strategies strata evaluate)
         add_executable(test_${t} tests/c/test_${t}.c)
         target_include_directories(test_${t} PRIVATE src tests/c)
         target_link_libraries(test_${t} PRIVATE samba)

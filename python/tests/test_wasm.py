@@ -28,7 +28,7 @@ def test_wasm_matches_python():
     world = samba.load()
     assert out["version"] == samba._native.version()
     for case, got in zip(golden["cases"], out["cases"], strict=True):
-        assert got["ids"] == case["ids"], case["params"]
+        assert got["samples"] == case["samples"], case["params"]
         py = world.sample(**case["params"])
         assert got["recipe"] == py.recipe
         ev = world.evaluate(py.ids, baseline=50, seed=1, distance="tree,geo", between="0.5")

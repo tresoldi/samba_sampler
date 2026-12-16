@@ -33,6 +33,49 @@ of the remaining languages (`pool` of them, at least one) is drawn, and the
 one with the largest summed distance to the languages already chosen is
 added. With `pool=1` this is greedy max-sum dispersion.
 
+**quota.** Stratified sampling. The strata are the values of the `stratum`
+column (by default the macroarea; a language with several, such as
+`Eurasia;Africa`, belongs to its first). The sample size is shared among the
+strata in two steps: first each stratum gets `quota_min` (or all its eligible
+languages, if fewer); then the rest is shared in proportion to the
+`allocation`: the number of genera among a stratum's eligible languages
+(`genera`, a language without a genus counting as one), the number of
+eligible languages (`languages`), or equally (`equal`). Shares are rounded by
+largest remainders (Hamilton's method), ties broken at random, and a stratum
+never gets more than it holds; any excess goes round again to the strata
+with room. Within a stratum, genera are taken in random order with a random
+member of each; only when the stratum's share exceeds its genera are the
+remaining languages drawn at random. `stratum=family` with `allocation=equal`
+spreads a sample over families as evenly as possible.
+
+**grid.** Spatial strata. The globe is cut into bands of `cell` degrees of
+latitude, and each band into as many cells as keep them about `cell` degrees
+wide at the band's centre, so cells have roughly equal area. One random
+language is drawn from each occupied cell, cells in random order, until k
+(or every occupied cell, when k is 0). Languages without coordinates are not
+eligible.
+
+**weighted.** Languages are drawn one at a time without replacement, each
+with probability proportional to a weight: `genus` (1 over the number of
+eligible languages of its genus, so every genus is equally likely), `family`
+(the same for families), or `gsc` (the default), the tree weights of
+Gerstein, Sonnhammer & Chothia (1994) on the tree pruned to the eligible
+languages: from the tips up, the branch above each node is shared among the
+tips below it in proportion to their weights so far (equally while these are
+all zero), a tip starting with its own branch. The weights honour `between`.
+On trees with long polytomies, as the ones derived from Glottolog are, GSC
+weights are close to uniform; they matter on resolved trees such as
+`bouckaert2025`.
+
+## Several samples
+
+`samples` draws that many samples one after the other from the same random
+stream. With `max_uses` greater than 0, a language that has appeared in that
+many samples is no longer eligible for the next ones: `max_uses=1` gives
+disjoint samples, for replication or for training and test sets. Scaling is
+computed once, on the universe, so every sample is measured on the same
+scale.
+
 ## The trees
 
 Each model's tree comes from glottogenera, projected onto the same 7,674

@@ -25,6 +25,12 @@ typedef enum sbi_key {
     SBI_CANDIDATES,
     SBI_POOL,
     SBI_BASELINE,
+    SBI_MAX_USES,
+    SBI_STRATUM,
+    SBI_ALLOCATION,
+    SBI_QUOTA_MIN,
+    SBI_CELL,
+    SBI_WEIGHTING,
     SBI_NKEYS
 } sbi_key;
 
