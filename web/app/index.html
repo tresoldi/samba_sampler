@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAMBA: language samples</title>
+<meta name="description" content="SAMBA (Sampling And Measuring Balance Across languages): draw language samples with the strategies of typology, map them, and measure how balanced a sample is against random samples.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <div class="bar">
+    <span class="brand">SAMBA <small>Sampling And Measuring Balance Across languages</small></span>
+    <nav>
+      <button type="button" data-mode="sample" class="on">Draw a sample</button>
+      <button type="button" data-mode="evaluate">Evaluate a list</button>
+      <button type="button" data-mode="data">Data</button>
+      <button type="button" data-mode="about">About</button>
+    </nav>
+  </div>
+  <div class="dataline"><span id="dataset" class="muted">Loading the data…</span></div>
+</header>
+
+<main>
+  <aside id="panel">
+    <form id="form" autocomplete="off" novalidate>
+      <section data-show="sample">
+        <h2>Strategy</h2>
+        <label class="row"><span>Strategy</span>
+          <select id="strategy"></select></label>
+        <p id="strategy-help" class="help"></p>
+        <div class="grid3">
+          <label><span>Size k</span><input id="k" type="number" min="0" step="1" value="100"></label>
+          <label><span>Samples</span><input id="samples" type="number" min="1" max="100" step="1" value="1"></label>
+          <label><span>Seed</span><span class="with-button"><input id="seed" type="text" value="1"><button type="button" id="new-seed" title="A new random seed">↻</button></span></label>
+        </div>
+        <div data-for="maxmin samba samba-progressive">
+          <label class="row"><span>Distance</span>
+            <input id="distance" type="text" value="tree,geo" list="distance-presets"></label>
+          <datalist id="distance-presets"><option value="tree"><option value="geo"><option value="tree,geo"><option value="tree*2,geo"></datalist>
+          <label class="row"><span>Scaling</span>
+            <select id="scaling"><option>max</option><option>quantile</option><option>zscore</option></select></label>
+        </div>
+        <label class="row" data-for="samba"><span>Candidates</span><input id="candidates" type="number" min="1" value="1000"></label>
+        <label class="row" data-for="samba-progressive"><span>Pool</span><input id="pool" type="number" min="0.001" max="1" step="any" value="0.1"></label>
+        <div data-for="quota">
+          <label class="row"><span>Strata</span><select id="stratum"></select></label>
+          <label class="row"><span>Allocation</span>
+            <select id="allocation"><option value="genera">by genera</option><option value="languages">by languages</option><option value="equal">equal</option></select></label>
+          <label class="row"><span>Minimum per stratum</span><input id="quota_min" type="number" min="0" value="0"></label>
+        </div>
+        <label class="row" data-for="grid perkins"><span>Cell (degrees)</span><input id="cell" type="number" min="0.5" max="90" step="any" value="10"></label>
+        <label class="row" data-for="weighted"><span>Weights</span>
+          <select id="weighting"><option value="gsc">tree (GSC)</option><option value="genus">1 / genus size</option><option value="family">1 / family size</option></select></label>
+        <label class="row" data-for-samples><span>Uses per language</span><input id="max_uses" type="number" min="0" value="0" title="0: no limit; 1: disjoint samples"></label>
+      </section>
+
+      <section data-show="evaluate">
+        <h2>Languages to evaluate</h2>
+        <p class="help">Glottocodes, ISO 639-3 codes or names, separated by commas, spaces or new lines.</p>
+        <textarea id="list" rows="8" spellcheck="false" placeholder="stan1293, fren1241, mand1415 …"></textarea>
+        <p id="list-status" class="help"></p>
+      </section>
+
+      <section data-show="sample evaluate">
+        <h2>Model</h2>
+        <label class="row"><span>Tree</span><select id="tree"></select></label>
+        <label class="row"><span>Genera</span><select id="genus"></select></label>
+        <label class="row"><span>Families on the tree</span>
+          <span class="with-button"><select id="between-mode"><option value="root">meet at a common root</option><option value="forest">a forest, apart by</option></select>
+          <input id="between" type="number" min="0" step="0.1" value="0.5" title="the distance between families, as a share of twice the root height"></span></label>
+      </section>
+
+      <section data-show="sample evaluate">
+        <h2>Languages to sample from</h2>
+        <fieldset id="macroareas"><legend>Macroareas</legend></fieldset>
+        <fieldset id="flags"><legend>Only languages with data in</legend></fieldset>
+        <div class="grid2">
+          <label><span>At most per genus</span><input id="max_per_genus" type="number" min="0" value="0"></label>
+          <label><span>At most per family</span><input id="max_per_family" type="number" min="0" value="0"></label>
+        </div>
+        <label class="row"><span>Leave out</span><input id="exclude" type="text" placeholder="glottocodes, comma-separated"></label>
+      </section>
+
+      <section data-show="sample evaluate">
+        <h2>Evaluation</h2>
+        <div class="grid2">
+          <label><span>Random samples</span><input id="baseline" type="number" min="0" max="5000" value="200"></label>
+          <label><span>Distance for the score</span><input id="eval-distance" type="text" value="tree,geo" list="distance-presets"></label>
+        </div>
+        <label class="row"><span>Dryer's area test of</span><select id="test"><option value="">(none)</option></select></label>
+      </section>
+
+      <section data-show="sample evaluate">
+        <details>
+          <summary>More parameters</summary>
+          <p class="help">One <code>key=value</code> per line; they override the form. See the <a href="https://github.com/tresoldi/samba_sampler/blob/main/docs/guide/parameters.md">parameters</a>.</p>
+          <textarea id="extra" rows="3" spellcheck="false" placeholder="where=family=aust1307"></textarea>
+        </details>
+      </section>
+
+      <div class="actions" data-show="sample evaluate">
+        <button type="submit" id="run" class="primary" disabled>Draw</button>
+        <span id="status" class="muted"></span>
+      </div>
+    </form>
+  </aside>
+
+  <section id="results">
+    <div id="map"></div>
+    <div id="out" class="out"></div>
+  </section>
+
+  <section id="page" class="page" hidden></section>
+</main>
+
+<template id="data-page">
+  <h1>Data</h1>
+  <p id="data-current"></p>
+  <h2>The bundled world</h2>
+  <p>The default data are the languages of Glottolog with their genera from
+  <a href="https://glottogenera.tresoldi.org/">Glottogenera</a>, the trees of its models, Dryer's large areas and
+  flags for the languages with data in ASJP, WALS, Grambank, PHOIBLE and Lexibank.</p>
+  <p><button type="button" id="use-bundle">Use the bundled world</button></p>
+  <h2>Your own data</h2>
+  <p>A table of languages as TSV with a header row. The first column is the identifier; <code>latitude</code> and
+  <code>longitude</code> are decimal degrees; columns such as <code>family</code>, <code>genus</code> and
+  <code>macroarea</code> are used when present, and every other column can be filtered on. Trees are Newick files
+  with branch lengths, whose tips are identifiers (named by their file name); distance matrices are TSV rows
+  <code>id1 id2 value</code> (used as <code>matrix:&lt;name&gt;</code> in a distance). Nothing leaves your browser.</p>
+  <div class="upload">
+    <label><span>Languages (TSV)</span><input type="file" id="own-languages" accept=".tsv,.txt,.tab"></label>
+    <label><span>Trees (Newick)</span><input type="file" id="own-trees" accept=".nwk,.newick,.tre,.tree,.txt" multiple></label>
+    <label><span>Distance matrices (TSV)</span><input type="file" id="own-matrices" accept=".tsv,.txt" multiple></label>
+    <button type="button" id="use-own" class="primary">Load these files</button>
+    <p id="own-status" class="help"></p>
+  </div>
+</template>
+
+<template id="about-page">
+  <h1>About SAMBA</h1>
+  <p>SAMBA draws samples of languages with the strategies used in typology and measures how balanced any sample
+  is: how many genera and families it covers, how much of the tree it spans, how spread out it is, and how it
+  compares with random samples of the same size from the same languages (its percentiles: 0.5 is what chance
+  gives, 1 is better than every random sample).</p>
+  <p>Everything runs in your browser, on the same C library as the Python and R packages: the same parameters on
+  the same data give the same samples on every platform. The <b>recipe</b> of a sample lists every parameter in
+  effect; keep it with your sample to reproduce or report it.</p>
+  <h2>Strategies</h2>
+  <dl id="strategy-list"></dl>
+  <p>The methods are described in the <a href="https://github.com/tresoldi/samba_sampler/tree/main/docs/method">documentation</a>.</p>
+  <h2>Credits</h2>
+  <p>SAMBA is written by Tiago Tresoldi (MIT licence; <a href="https://github.com/tresoldi/samba_sampler">source</a>).
+  The genera and trees come from <a href="https://glottogenera.tresoldi.org/">Glottogenera</a>
+  (doi:<a href="https://doi.org/10.3390/data11120323">10.3390/data11120323</a>), over
+  <a href="https://glottolog.org/">Glottolog</a>; the dated tree is by Bouckaert et al.
+  The map uses <a href="https://leafletjs.com/">Leaflet</a> and <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</p>
+  <p id="about-version" class="muted"></p>
+</template>
+
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

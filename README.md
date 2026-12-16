@@ -14,10 +14,10 @@ Glottolog + ASJP genera, the dated global tree of Bouckaert et al., and trees
 estimated from lexical distances), and flags for the languages available in
 WALS, Grambank, ASJP, Lexibank and PHOIBLE.
 
-> **Status:** in development (1.0.0.dev0). The C core, the Python package and
-> the WebAssembly build (`web/`, with a JavaScript API) work and give identical
-> samples; the R package (`r/`) is written but not yet checked; the web tool
-> and more strategies are on the way.
+> **Status:** in development (1.0.0.dev0). The C core, the Python package,
+> the WebAssembly build (`web/`, with a JavaScript API) and the web tool
+> (`web/app/`) work and give identical samples; the R package (`r/`) is
+> written but not yet checked.
 > Versions up to 0.3.3, a different Python program, are tagged `v0.3.3-legacy`.
 
 ## Quick start

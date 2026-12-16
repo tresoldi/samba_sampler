@@ -22,6 +22,11 @@ is superseded; its API is not kept (see docs/guide/migration.md).
   (`perkins`), with grid cells for his cultural areas.
 - Dryer's (1989, 1992) area test of a yes/no column in `evaluate` (`test`).
 - Several samples with overlap control (`max_uses`).
+- A web tool (`web/app/`): every strategy and parameter in a form, the
+  sample on a map, its measures with percentiles, a list of languages to
+  evaluate (glottocodes, ISO codes or names), the user's own languages,
+  trees and matrices, exports (TSV, GeoJSON, measures, recipe), the same
+  request in Python and R, and permalinks. It runs entirely in the browser.
 - Measures: coverage of genera, families and macroareas, duplicates, PD, MPD,
   MNTD, geographic spread, distance score, MPD and score within families
   (which still discriminate when families meet at a common root), and

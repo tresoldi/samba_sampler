@@ -4,7 +4,7 @@ GLOTTOGENERA ?= ../glottogenera
 GLOTTOGENERA_PYTHON ?= $(GLOTTOGENERA)/.venv/bin/python
 BUILD ?= build
 
-.PHONY: all c test test-c test-python sanitize bundle golden wasm r-sync lint clean
+.PHONY: all c test test-c test-python sanitize bundle golden wasm site preview r-sync lint clean
 
 all: test
 
@@ -37,6 +37,15 @@ bundle:
 # web/samba.js and web/samba.wasm (Emscripten: source ~/emsdk/emsdk_env.sh)
 wasm:
 	./web/build-wasm.sh
+
+# the web tool as one static directory, build/site/
+site:
+	python3 tools/build_site.py --out $(BUILD)/site
+
+# a private preview on devbox
+PREVIEW ?= $(HOME)/public/samba
+preview:
+	python3 tools/build_site.py --out $(PREVIEW)
 
 # the copies of the C core, the bundle and the golden samples in r/
 r-sync:

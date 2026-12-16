@@ -28,7 +28,7 @@ emcc \
     -sMODULARIZE=1 \
     -sEXPORT_NAME=createSamba \
     -sALLOW_MEMORY_GROWTH=1 \
-    -sENVIRONMENT=web,node \
+    -sENVIRONMENT=web,worker,node \
     -sEXPORTED_FUNCTIONS='["_samba_dataset_new","_samba_dataset_free","_samba_dataset_load_languages","_samba_dataset_add_tree","_samba_dataset_add_matrix","_samba_dataset_set_label","_samba_sample","_samba_evaluate","_samba_great_circle_km","_samba_version","_samba_free","_malloc","_free"]' \
     -sEXPORTED_RUNTIME_METHODS='["UTF8ToString","stringToNewUTF8"]' \
     -o "$script_dir/samba.js"
