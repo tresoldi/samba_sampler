@@ -36,7 +36,7 @@
       "threshold": 0.81,
       "root_height": 1.069041,
       "genus_column": "genus",
-      "citation": "Tresoldi, Tiago. 2026. Glottogenera. Data 11(12): 323. doi:10.3390/data11120323"
+      "citation": "Tresoldi, Tiago. 2026. Glottogenera: Defining linguistic genera by a divergence threshold on a language tree. Data 11(12): 323. doi:10.3390/data11120323"
     },
     {
       "id": "bouckaert2025",
@@ -46,7 +46,7 @@
       "threshold": 3.54,
       "root_height": 13.368251,
       "genus_column": "genus.bouckaert2025",
-      "citation": "Bouckaert, R., Redding, D., Trebski, A., Sheehan, O., Kyritsis, T., Gray, R. D., Jones, K. E. & Atkinson, Q. 2026. Global language diversification is linked to socio-ecology and threat status. SocArXiv, doi:10.31235/osf.io/f8tr6_v2. Trees: https://github.com/rbouckaert/global-language-tree-pipeline, release v2.0.0."
+      "citation": "Bouckaert, R. B., Redding, D., Trebski, A., Sheehan, O., Kyritsis, T., Gray, R. D., Jones, K. E. & Atkinson, Q. D. 2026. Global language diversification is linked to socio-ecology and threat status. Version 2.0. SocArXiv, doi:10.31235/osf.io/f8tr6_v2. Trees: https://github.com/rbouckaert/global-language-tree-pipeline, release v2.0.0."
     },
     {
       "id": "upgma-asjp",
@@ -56,7 +56,7 @@
       "threshold": 0.798,
       "root_height": 1.060655,
       "genus_column": "genus.upgma-asjp",
-      "citation": "Tresoldi, Tiago. 2026. Glottogenera. Data 11(12): 323. doi:10.3390/data11120323"
+      "citation": "Tresoldi, Tiago. 2026. Glottogenera: Defining linguistic genera by a divergence threshold on a language tree. Data 11(12): 323. doi:10.3390/data11120323"
     },
     {
       "id": "nj-asjp",
@@ -66,7 +66,7 @@
       "threshold": 0.808,
       "root_height": 1.055399,
       "genus_column": "genus.nj-asjp",
-      "citation": "Tresoldi, Tiago. 2026. Glottogenera. Data 11(12): 323. doi:10.3390/data11120323"
+      "citation": "Tresoldi, Tiago. 2026. Glottogenera: Defining linguistic genera by a divergence threshold on a language tree. Data 11(12): 323. doi:10.3390/data11120323"
     }
   ],
   "default_tree": "glottolog-asjp",
