@@ -74,6 +74,25 @@ def main() -> int:
         page.goto(base + "#mode=sample&strategy=gm&k=50&seed=7&require=grambank&baseline=100")
         page.wait_for_selector("table.measures td.pct .pbar", timeout=60000)
         shot(page, "sample")
+        # the legend: gm on Grambank repeats families, which get their own colours
+        if page.locator("#legend-items .swatch").count() < 2:
+            errors.append("no family legend")
+        page.select_option("#colour-by", "macroarea")
+        if "Africa" not in page.inner_text("#legend-items"):
+            errors.append("no macroarea legend")
+        page.select_option("#colour-by", "family")
+        page.click("[data-tab=methods]")
+        methods = page.inner_text(".tabbody")
+        for want_text in ("Genus–Macroarea method (Miestamo et al. 2016)", "with data in Grambank", "random seed was 7",
+                          "Against 100 random samples", "Miestamo, Matti, Dik Bakker & Antti Arppe. 2016.",
+                          "Tresoldi 2026b", "Tresoldi, Tiago. 2026a. Glottogenera"):
+            if want_text not in methods:
+                errors.append(f"methods text lacks {want_text!r}")
+        shot(page, "methods")
+        with page.expect_download() as d:
+            page.click("[data-download=methods]")
+        if "References" not in Path(d.value.path()).read_text(encoding="utf-8"):
+            errors.append("methods download has no references")
         page.click("[data-tab=recipe]")
         recipe = page.inner_text("#recipe-text")
         want = expected("gm", k=50, seed=7, require="grambank")

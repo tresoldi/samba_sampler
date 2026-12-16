@@ -48,6 +48,11 @@ const MEASURES = [
 ];
 
 const PALETTE = ["#d1495b", "#00798c", "#edae49", "#66a182", "#2e4057", "#8d96a3", "#a05195", "#f95d6a"];
+// families with several languages in the sample (Tableau 10, without its grey)
+const FAMILY_COLOURS = ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#ff9da7", "#9c755f"];
+const SINGLE = "#8c8c8c";
+const OTHER = "#3b3b3b";
+const MACRO_COLOURS = { Africa: "#e15759", Eurasia: "#4e79a7", Papunesia: "#59a14f", Australia: "#edc948", "North America": "#b07aa1", "South America": "#f28e2b" };
 
 const S = {
   worker: null, calls: new Map(), next: 1,
@@ -57,6 +62,7 @@ const S = {
   current: 0,          // the sample shown
   report: null,
   map: null, land: null, universeLayer: null, sampleLayer: null,
+  colourBy: "family",  // family, macroarea or sample
 };
 
 const $ = (id) => document.getElementById(id);
@@ -420,6 +426,7 @@ function initMap() {
   S.map = L.map("map", { preferCanvas: true, minZoom: 1, maxZoom: 10, worldCopyJump: false, attributionControl: true }).setView([15, 10], 2);
   S.map.attributionControl.setPrefix("");
   S.map.attributionControl.addAttribution('<a href="https://leafletjs.com/">Leaflet</a> · <a href="https://www.naturalearthdata.com/">Natural Earth</a>');
+  initLegend();
   fetch("data/world.json").then((r) => r.json()).then((world) => {
     S.land = L.geoJSON(world, {
       interactive: false,
@@ -447,18 +454,81 @@ function popup(r) {
     + (r.macroarea ? `macroarea: ${esc(r.macroarea)}` : "");
 }
 
+// the colour of each language of a sample, and the legend: [colour, label, count]
+function colouring(ids) {
+  const rows = ids.map((id) => S.data.byId.get(id)).filter(Boolean);
+  const by = S.colourBy;
+  const colour = new Map();
+  const legend = [];
+  if (by === "family" && S.data.columns.includes("family")) {
+    const count = new Map();
+    for (const r of rows) count.set(r.family, (count.get(r.family) || 0) + 1);
+    const name = (f) => { const r = rows.find((x) => x.family === f); return (r && r.family_name) || f; };
+    const several = [...count].filter(([f, c]) => f && c > 1).sort((a, b) => b[1] - a[1] || name(a[0]).localeCompare(name(b[0])));
+    const fam = new Map();
+    several.slice(0, FAMILY_COLOURS.length).forEach(([f, c], i) => { fam.set(f, FAMILY_COLOURS[i]); legend.push([FAMILY_COLOURS[i], name(f), c]); });
+    const rest = several.slice(FAMILY_COLOURS.length);
+    if (rest.length) legend.push([OTHER, `${rest.length} more families with several languages`, rest.reduce((a, [, c]) => a + c, 0)]);
+    const singles = [...count].filter(([f, c]) => !f || c === 1).length;
+    if (singles) legend.push([SINGLE, several.length ? `one language from each of ${singles} other families` : `one language from each of ${singles} families`, singles]);
+    for (const r of rows) {
+      const c = count.get(r.family);
+      colour.set(r[S.data.idColumn], fam.get(r.family) || (r.family && c > 1 ? OTHER : SINGLE));
+    }
+  } else if (by === "macroarea" && S.data.columns.includes("macroarea")) {
+    const count = new Map();
+    for (const r of rows) {
+      const a = (r.macroarea || "").split(";")[0] || "(none)";
+      count.set(a, (count.get(a) || 0) + 1);
+      colour.set(r[S.data.idColumn], MACRO_COLOURS[a] || SINGLE);
+    }
+    for (const [a, c] of [...count].sort((x, y) => x[0].localeCompare(y[0]))) legend.push([MACRO_COLOURS[a] || SINGLE, a, c]);
+  } else {
+    const c = PALETTE[S.current % PALETTE.length];
+    for (const r of rows) colour.set(r[S.data.idColumn], c);
+    legend.push([c, S.result && S.result.samples.length > 1 ? `sample ${S.current + 1}` : "the sample", rows.length]);
+  }
+  return { colour, legend };
+}
+
 function drawSample(ids) {
   if (S.sampleLayer) S.sampleLayer.remove();
-  const color = PALETTE[S.current % PALETTE.length];
+  const { colour, legend } = colouring(ids);
   const markers = [];
   for (const id of ids) {
     const r = S.data.byId.get(id);
     if (!r || Number.isNaN(r._lat)) continue;
     for (const shift of [0, -360, 360]) {
-      markers.push(L.circleMarker([r._lat, r._lon + shift], { radius: 5, color: "#fff", weight: 1, fillColor: color, fillOpacity: 0.95 }).bindPopup(popup(r)));
+      markers.push(L.circleMarker([r._lat, r._lon + shift], { radius: 5, color: "#fff", weight: 1, fillColor: colour.get(id), fillOpacity: 0.95 }).bindPopup(popup(r)));
     }
   }
   S.sampleLayer = L.layerGroup(markers).addTo(S.map);
+  drawLegend(legend);
+}
+
+function initLegend() {
+  const Legend = L.Control.extend({
+    onAdd() {
+      const div = L.DomUtil.create("div", "legend");
+      L.DomEvent.disableClickPropagation(div);
+      L.DomEvent.disableScrollPropagation(div);
+      div.innerHTML = `<label>Colour by <select id="colour-by"><option value="family">family</option><option value="macroarea">macroarea</option><option value="sample">sample</option></select></label><div id="legend-items"></div>`;
+      return div;
+    },
+  });
+  new Legend({ position: "topright" }).addTo(S.map);
+  $("colour-by").value = S.colourBy;
+  $("colour-by").addEventListener("change", () => {
+    S.colourBy = $("colour-by").value;
+    if (S.result) { drawSample(S.result.samples[S.current]); renderOut(); }
+  });
+}
+
+function drawLegend(items) {
+  const el = $("legend-items");
+  if (!el) return;
+  el.innerHTML = items.map(([c, label, n]) => `<div><span class="swatch" data-c="${c}"></span>${esc(label)} <span class="muted">${n}</span></div>`).join("");
+  for (const sw of el.querySelectorAll("[data-c]")) sw.style.background = sw.dataset.c;
 }
 
 /* ---- results ---- */
@@ -506,8 +576,9 @@ function languagesTable(ids) {
   const rows = ids.map((id) => S.data.byId.get(id) || { [S.data.idColumn]: id });
   const key = (r) => (sortKey === "_id" ? r[S.data.idColumn] : r[sortKey] || "");
   rows.sort((a, b) => key(a).localeCompare(key(b)));
+  const { colour } = colouring(ids);
   return `<table class="langs"><thead><tr>${cols.map(([c, l]) => `<th><button type="button" class="link" data-sort="${c}">${esc(l)}${c === sortKey ? " ↓" : ""}</button></th>`).join("")}</tr></thead><tbody>`
-    + rows.map((r) => "<tr>" + cols.map(([c]) => `<td>${esc(c === "_id" ? r[S.data.idColumn] : r[c])}</td>`).join("") + "</tr>").join("")
+    + rows.map((r) => "<tr>" + cols.map(([c], i) => `<td>${i ? "" : `<span class="swatch" data-c="${colour.get(r[S.data.idColumn]) || SINGLE}"></span>`}${esc(c === "_id" ? r[S.data.idColumn] : r[c])}</td>`).join("") + "</tr>").join("")
     + "</tbody></table>";
 }
 
@@ -522,6 +593,37 @@ function rValue(v) {
   if (Array.isArray(v)) return "c(" + v.map((x) => JSON.stringify(String(x))).join(", ") + ")";
   if (v && typeof v === "object") return "list(" + Object.entries(v).map(([k, x]) => `${k} = ${rValue(x)}`).join(", ") + ")";
   return /^-?\d+(\.\d+)?$/.test(v) ? v : JSON.stringify(String(v));
+}
+
+function methodsExplained() {
+  const res = S.result;
+  return explain({
+    mode: res.mode,
+    params: res.recipe ? parseRecipe(res.recipe) : null,
+    evalParams: res.evalParams,
+    report: S.report,
+    size: res.samples[S.current].length,
+    samples: res.samples.length,
+    current: S.current,
+    version: S.version,
+    label: S.data.label,
+    languages: S.data.rows.length,
+    manifest: S.data.manifest,
+  });
+}
+
+function methodsText() {
+  if (!S.report) return `<p class="muted">Measuring…</p>`;
+  const { paragraphs, references } = methodsExplained();
+  return `<p class="help">A draft for a methods section, generated from the request and the measures: check it, and adapt it to your study.
+    <button type="button" class="link" data-copy="methods">Copy</button></p>
+    <div class="methods">${paragraphs.map((t) => `<p>${esc(t)}</p>`).join("")}
+    <h3>References</h3><ul class="refs">${references.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
+}
+
+function methodsPlain() {
+  const { paragraphs, references } = methodsExplained();
+  return paragraphs.join("\n\n") + "\n\nReferences\n\n" + references.join("\n") + "\n";
 }
 
 function codeSnippets() {
@@ -548,27 +650,30 @@ function renderOut() {
   const res = S.result;
   if (!res) { $("out").innerHTML = ""; return; }
   const ids = res.samples[S.current];
-  const tabs = res.mode === "sample" ? ["measures", "languages", "recipe", "code"] : ["measures", "languages"];
+  const tabs = res.mode === "sample" ? ["measures", "methods", "languages", "recipe", "code"] : ["measures", "methods", "languages"];
   const tab = tabs.includes(S.tab) ? S.tab : "measures";
   let body;
   if (tab === "measures") body = S.report ? measuresTable(S.report) : `<p class="muted">Measuring…</p>`;
+  else if (tab === "methods") body = methodsText();
   else if (tab === "languages") body = languagesTable(ids);
   else if (tab === "recipe") body = `<p class="help">Every parameter in effect: the same recipe on the same data gives the same samples in Python, R and here.</p><pre id="recipe-text">${esc(res.recipe)}</pre>`;
   else body = codeSnippets();
   const chooser = res.samples.length > 1
     ? `<div class="samples">Sample ${res.samples.map((_, i) => `<button type="button" data-sample="${i}" class="${i === S.current ? "on" : ""}" data-c="${PALETTE[i % PALETTE.length]}">${i + 1}</button>`).join("")}</div>` : "";
   $("out").innerHTML = `${chooser}
-    <div class="tabs">${tabs.map((t) => `<button type="button" data-tab="${t}" class="${t === tab ? "on" : ""}">${{ measures: "Measures", languages: `Languages (${ids.length})`, recipe: "Recipe", code: "Python and R" }[t]}</button>`).join("")}
+    <div class="tabs">${tabs.map((t) => `<button type="button" data-tab="${t}" class="${t === tab ? "on" : ""}">${{ measures: "Measures", methods: "Methods text", languages: `Languages (${ids.length})`, recipe: "Recipe", code: "Python and R" }[t]}</button>`).join("")}
       <span class="downloads">Download:
         <button type="button" class="link" data-download="tsv">languages TSV</button>
         <button type="button" class="link" data-download="geojson">GeoJSON</button>
         ${S.report ? `<button type="button" class="link" data-download="measures">measures</button>` : ""}
         ${res.recipe ? `<button type="button" class="link" data-download="recipe">recipe</button>` : ""}
+        ${S.report ? `<button type="button" class="link" data-download="methods">methods text</button>` : ""}
       </span></div>
     <div class="tabbody">${body}</div>`;
   // styles set through the DOM, not as attributes: the pages run under a strict CSP
   for (const el of $("out").querySelectorAll("[data-w]")) el.style.width = el.dataset.w + "%";
-  for (const el of $("out").querySelectorAll("[data-c]")) el.style.setProperty("--c", el.dataset.c);
+  for (const el of $("out").querySelectorAll(".samples [data-c]")) el.style.setProperty("--c", el.dataset.c);
+  for (const el of $("out").querySelectorAll(".swatch[data-c]")) el.style.background = el.dataset.c;
 }
 
 function download(name, text, type) {
@@ -604,6 +709,8 @@ function exportAs(kind) {
     const lines = ["measure\tvalue"].concat(Object.entries(S.report).map(([k, v]) => `${k}\t${v === null ? "NaN" : v}`));
     const header = Object.entries(res.evalParams).map(([k, v]) => `# ${k}=${Array.isArray(v) ? v.join(",") : typeof v === "object" ? JSON.stringify(v) : v}`);
     download(stem + "-measures.tsv", header.concat(lines).join("\n") + "\n", "text/tab-separated-values");
+  } else if (kind === "methods") {
+    download(stem + "-methods.txt", methodsPlain(), "text/plain");
   } else if (kind === "recipe") {
     download(stem + "-recipe.txt", res.recipe + "\n", "text/plain");
   }
@@ -624,6 +731,9 @@ function init() {
     else if (t.dataset.tab) { S.tab = t.dataset.tab; renderOut(); }
     else if (t.dataset.sort) { S.sortKey = t.dataset.sort; renderOut(); }
     else if (t.dataset.download) exportAs(t.dataset.download);
+    else if (t.dataset.copy) {
+      navigator.clipboard.writeText(methodsPlain()).then(() => { t.textContent = "Copied"; }, () => { t.textContent = "Copy failed: select the text"; });
+    }
     else if (t.dataset.sample) { S.current = Number(t.dataset.sample); evaluateCurrent().catch((err) => status(err.message, true)); }
   });
   $("form").addEventListener("submit", submit);

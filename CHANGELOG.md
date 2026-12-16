@@ -26,7 +26,9 @@ is superseded; its API is not kept (see docs/guide/migration.md).
   sample on a map, its measures with percentiles, a list of languages to
   evaluate (glottocodes, ISO codes or names), the user's own languages,
   trees and matrices, exports (TSV, GeoJSON, measures, recipe), the same
-  request in Python and R, and permalinks. It runs entirely in the browser.
+  request in Python and R, a draft methods paragraph with its references,
+  colours by family (those with several languages) or macroarea, and
+  permalinks. It runs entirely in the browser.
 - Measures: coverage of genera, families and macroareas, duplicates, PD, MPD,
   MNTD, geographic spread, distance score, MPD and score within families
   (which still discriminate when families meet at a common root), and
