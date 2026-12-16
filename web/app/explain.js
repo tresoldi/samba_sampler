@@ -9,16 +9,20 @@
 /* exported explain, parseRecipe */
 "use strict";
 
+// Checked on 2026-12-16 against Crossref and the publishers' records (pages, DOIs), the MPG
+// repository for Cysouw (2005), and the byline of the Bouckaert et al. preprint (version 2.0).
 const REFERENCES = {
   miestamo2016: "Miestamo, Matti, Dik Bakker & Antti Arppe. 2016. Sampling for variety. Linguistic Typology 20(2): 233–296. doi:10.1515/lingty-2016-0006.",
-  rijkhoff1993: "Rijkhoff, Jan, Dik Bakker, Kees Hengeveld & Peter Kahrel. 1993. A method of language sampling. Studies in Language 17(1): 169–203.",
-  rijkhoff1998: "Rijkhoff, Jan & Dik Bakker. 1998. Language sampling. Linguistic Typology 2(3): 263–314.",
-  cysouw2005: "Cysouw, Michael. 2005. Quantitative methods in typology. In Reinhard Köhler, Gabriel Altmann & Rajmund G. Piotrowski (eds.), Quantitative Linguistics: An International Handbook, 554–578. Berlin: Mouton de Gruyter.",
-  perkins1992: "Perkins, Revere D. 1992. Deixis, Grammar, and Culture. Amsterdam: John Benjamins.",
-  dryer1989: "Dryer, Matthew S. 1989. Large linguistic areas and language sampling. Studies in Language 13(2): 257–292.",
-  dryer1992: "Dryer, Matthew S. 1992. The Greenbergian word order correlations. Language 68(1): 81–138.",
-  gerstein1994: "Gerstein, Mark, Erik L. L. Sonnhammer & Cyrus Chothia. 1994. Volume changes in protein evolution. Journal of Molecular Biology 236(4): 1067–1078.",
-  faith1992: "Faith, Daniel P. 1992. Conservation evaluation and phylogenetic diversity. Biological Conservation 61(1): 1–10.",
+  rijkhoff1993: "Rijkhoff, Jan, Dik Bakker, Kees Hengeveld & Peter Kahrel. 1993. A method of language sampling. Studies in Language 17(1): 169–203. doi:10.1075/sl.17.1.07rij.",
+  rijkhoff1998: "Rijkhoff, Jan & Dik Bakker. 1998. Language sampling. Linguistic Typology 2(3): 263–314. doi:10.1515/lity.1998.2.3.263.",
+  cysouw2005: "Cysouw, Michael. 2005. Quantitative methods in typology. In Reinhard Köhler, Gabriel Altmann & Rajmund G. Piotrowski (eds.), Quantitative Linguistik / Quantitative Linguistics: Ein internationales Handbuch / An International Handbook, 554–578. Berlin: Walter de Gruyter. doi:10.1515/9783110155785.9.554.",
+  perkins1992: "Perkins, Revere D. 1992. Deixis, Grammar, and Culture (Typological Studies in Language 24). Amsterdam: John Benjamins. doi:10.1075/tsl.24.",
+  dryer1989: "Dryer, Matthew S. 1989. Large linguistic areas and language sampling. Studies in Language 13(2): 257–292. doi:10.1075/sl.13.2.03dry.",
+  dryer1992: "Dryer, Matthew S. 1992. The Greenbergian word order correlations. Language 68(1): 81–138. doi:10.2307/416370.",
+  gerstein1994: "Gerstein, Mark, Erik L. L. Sonnhammer & Cyrus Chothia. 1994. Volume changes in protein evolution. Journal of Molecular Biology 236(4): 1067–1078. doi:10.1016/0022-2836(94)90012-4.",
+  faith1992: "Faith, Daniel P. 1992. Conservation evaluation and phylogenetic diversity. Biological Conservation 61(1): 1–10. doi:10.1016/0006-3207(92)91201-3.",
+  glottogenera: "Tresoldi, Tiago. 2026. Glottogenera: Defining linguistic genera by a divergence threshold on a language tree. Data 11(12): 323. doi:10.3390/data11120323.",
+  bouckaert: "Bouckaert, Remco, David Redding, Artur Trebski, Oliver Sheehan, Thanos Kyritsis, Russell D. Gray, Kate E. Jones & Quentin D. Atkinson. 2026. Global language diversification is linked to socio-ecology and threat status. Version 2.0. SocArXiv. doi:10.31235/osf.io/f8tr6_v2.",
 };
 
 function explain(ctx) {
@@ -42,7 +46,7 @@ function explain(ctx) {
   if (m) {
     const release = m.models.find((x) => x.kind === "release");
     cite("glottolog", `Hammarström, Harald, Robert Forkel, Martin Haspelmath & Sebastian Bank. 2026. Glottolog ${m.glottolog}. Leipzig: Max Planck Institute for Evolutionary Anthropology.${m.glottolog === "5.3" ? " doi:10.5281/zenodo.18840935." : ""}`);
-    if (release) cite("glottogenera", release.citation + ".");
+    if (release) cite("glottogenera");
     data = `the ${n(ctx.languages)} languages of Glottolog ${m.glottolog} (Hammarström et al. 2026), with the genera of Glottogenera (@GLOTTOGENERA@)`
       + (genusModel !== "genus" ? ` as cut on the ${genusModel === "wals_genus" ? "WALS" : genusModel} model` : "");
   } else {
@@ -66,7 +70,7 @@ function explain(ctx) {
   // the tree
   let treeText = treeId;
   if (tree && tree.kind === "dated-posterior") {
-    cite("bouckaert", tree.citation.replace(/\.?$/, "."));
+    cite("bouckaert");
     treeText = `the dated tree of Bouckaert et al. (2026)`;
   } else if (tree && tree.kind === "release") {
     treeText = "the Glottogenera tree";

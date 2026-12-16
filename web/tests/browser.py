@@ -85,7 +85,7 @@ def main() -> int:
         methods = page.inner_text(".tabbody")
         for want_text in ("Genus–Macroarea method (Miestamo et al. 2016)", "with data in Grambank", "random seed was 7",
                           "Against 100 random samples", "Miestamo, Matti, Dik Bakker & Antti Arppe. 2016.",
-                          "Tresoldi 2026b", "Tresoldi, Tiago. 2026a. Glottogenera"):
+                          "Tresoldi 2026b", "Tresoldi, Tiago. 2026a. Glottogenera: Defining"):
             if want_text not in methods:
                 errors.append(f"methods text lacks {want_text!r}")
         shot(page, "methods")
