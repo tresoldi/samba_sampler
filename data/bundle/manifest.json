@@ -15,6 +15,7 @@
     "macroarea",
     "genus",
     "genus_name",
+    "dryer_area",
     "genus.bouckaert2025",
     "genus.upgma-asjp",
     "genus.nj-asjp",
@@ -116,7 +117,7 @@
     }
   },
   "files": {
-    "languages.tsv": "ec7577dcb80e11dc35a9386cea73868ed7038aeb6269f3e71e9291fa31331028",
+    "languages.tsv": "f847f288103af630e9ad7938a812d1653da6450e5de67cdc654326d3848e6a12",
     "trees/glottolog-asjp.nwk": "10f5bec93e41549cf8e03178257830fbd164bb0802f2c2373c164ca4d6791d9a",
     "trees/bouckaert2025.nwk": "e5678dfa0bb50a15e4ca4f11cc20eacf79310337ef86393182dcdbb5c07228da",
     "trees/upgma-asjp.nwk": "d8af7ac2cdc9b856aecc9802558154b23212cde2c2484ef705204d6dc74e5901",

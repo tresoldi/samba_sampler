@@ -527,24 +527,23 @@ static sb_status grid(const sbi_request *r, sbi_rng *rng, size_t *out, size_t *n
     return st;
 }
 
-/* ---- quota: k shared among strata, then one per genus within each ---- */
+/* ---- quota: k shared among strata, then one per genus within each, families in rotation ---- */
 
 /*
- * Shares `k` among strata in proportion to w (largest remainders, ties broken
- * at random), after a minimum of quota_min each, never beyond a
- * stratum's capacity. Fails if the minimums alone exceed k.
+ * Shares k among ns parts in proportion to w (largest remainders, ties broken
+ * at random), after a minimum each, never beyond a part's capacity. Fails if
+ * the minimums alone exceed k.
  */
-static sb_status allocate(const sbi_request *r, sbi_rng *rng, const double *w, const size_t *cap, size_t *q,
-                          sb_error *err) {
-    size_t s, rest = r->k, ns = r->nstrata;
+static sb_status allocate(sbi_rng *rng, size_t ns, size_t k, size_t minimum, const double *w, const size_t *cap,
+                          size_t *q, sb_error *err) {
+    size_t s, rest = k;
     double *rem = sbi_alloc(ns ? ns : 1, sizeof *rem);
     if (!rem) return sbi_fail(err, SB_ERR_NOMEM, "out of memory");
     for (s = 0; s < ns; s++) {
-        q[s] = r->quota_min < cap[s] ? r->quota_min : cap[s];
+        q[s] = minimum < cap[s] ? minimum : cap[s];
         if (q[s] > rest) {
             free(rem);
-            return sbi_fail(err, SB_ERR_INFEASIBLE, "quota_min %zu in %zu strata exceeds k = %zu", r->quota_min, ns,
-                            r->k);
+            return sbi_fail(err, SB_ERR_INFEASIBLE, "quota_min %zu in %zu strata exceeds k = %zu", minimum, ns, k);
         }
         rest -= q[s];
     }
@@ -590,7 +589,7 @@ static sb_status allocate(const sbi_request *r, sbi_rng *rng, const double *w, c
         if (!given) break;
     }
     free(rem);
-    if (rest) return too_few(err, r->k, r->k - rest);
+    if (rest) return too_few(err, k, k - rest);
     return SB_OK;
 }
 
@@ -601,7 +600,8 @@ static sb_status quota(const sbi_request *r, sbi_rng *rng, size_t *out, size_t *
     size_t *fill = sbi_calloc(ns + 1, sizeof *fill), *stamp = sbi_calloc(r->ngenera + 1, sizeof *stamp);
     size_t *local = sbi_alloc(r->m + 1, sizeof *local), *gcount = sbi_alloc(r->m + 1, sizeof *gcount);
     size_t *gstart = sbi_alloc(r->m + 2, sizeof *gstart), *byg = sbi_alloc(r->m + 1, sizeof *byg);
-    size_t *gorder = sbi_alloc(r->m + 1, sizeof *gorder);
+    size_t *gorder = sbi_alloc(r->m + 1, sizeof *gorder), *gfam = sbi_alloc(r->m + 1, sizeof *gfam);
+    size_t *fam_round = sbi_calloc(r->nfamilies + 1, sizeof *fam_round), round_id = 0;
     bool *taken = sbi_calloc(r->m + 1, sizeof *taken);
     double *w = sbi_calloc(ns + 1, sizeof *w);
     caps c;
@@ -609,7 +609,7 @@ static sb_status quota(const sbi_request *r, sbi_rng *rng, size_t *out, size_t *
     sb_status st = SB_OK;
     *n = 0;
     if (!cap || !q || !start || !members || !fill || !stamp || !local || !gcount || !gstart || !byg || !gorder ||
-        !taken || !w || !(have_caps = caps_init(&c, r))) {
+        !gfam || !fam_round || !taken || !w || !(have_caps = caps_init(&c, r))) {
         st = sbi_fail(err, SB_ERR_NOMEM, "out of memory");
         goto done;
     }
@@ -640,7 +640,7 @@ static sb_status quota(const sbi_request *r, sbi_rng *rng, size_t *out, size_t *
             w[s] = (double)genera;
         }
     }
-    st = allocate(r, rng, w, cap, q, err);
+    st = allocate(rng, ns, r->k, r->quota_min, w, cap, q, err);
     if (st != SB_OK) goto done;
     /* within each stratum: genera in random order, a random member of each; then the rest at random */
     for (i = 0; i <= r->ngenera; i++) stamp[i] = SIZE_MAX;
@@ -652,6 +652,7 @@ static sb_status quota(const sbi_request *r, sbi_rng *rng, size_t *out, size_t *
             if (g == SIZE_MAX || stamp[g] == SIZE_MAX || stamp[g] < lo) {
                 if (g != SIZE_MAX) stamp[g] = lo + ng;
                 local[i] = ng;
+                gfam[ng] = r->family_of[r->eligible[members[lo + i]]];
                 gcount[ng++] = 0;
             } else {
                 local[i] = stamp[g] - lo;
@@ -662,15 +663,45 @@ static sb_status quota(const sbi_request *r, sbi_rng *rng, size_t *out, size_t *
         for (j = 0; j < ng; j++) gstart[j + 1] = gstart[j] + gcount[j];
         for (j = 0; j < ng; j++) gcount[j] = 0;
         for (i = 0; i < len; i++) byg[gstart[local[i]] + gcount[local[i]]++] = members[lo + i];
+        /*
+         * Miestamo et al. (2016: 257): a random genus, then a random member;
+         * a family that has given a language is unavailable until every
+         * family of the stratum has, when a new round starts. gorder holds
+         * the genera not yet used.
+         */
         for (j = 0; j < ng; j++) gorder[j] = j;
-        sbi_rng_select(rng, gorder, ng, ng);
-        for (j = 0; j < ng && got < q[s]; j++) {
-            size_t g = gorder[j], pos = byg[gstart[g] + (size_t)sbi_rng_below(rng, gcount[g])];
-            if (!caps_allow(&c, r->eligible[pos])) continue;
-            taken[pos] = true;
-            caps_add(&c, r->eligible[pos]);
-            out[(*n)++] = r->eligible[pos];
-            got++;
+        {
+            size_t left = ng;
+            round_id++;
+            while (left && got < q[s]) {
+                size_t avail = 0, pick = SIZE_MAX, g, pos, f, x;
+                for (j = 0; j < left; j++) {
+                    f = gfam[gorder[j]];
+                    if (f == SIZE_MAX || fam_round[f] != round_id) avail++;
+                }
+                if (!avail) {
+                    round_id++;
+                    continue;
+                }
+                x = (size_t)sbi_rng_below(rng, avail);
+                for (j = 0; j < left; j++) {
+                    f = gfam[gorder[j]];
+                    if ((f == SIZE_MAX || fam_round[f] != round_id) && x-- == 0) {
+                        pick = j;
+                        break;
+                    }
+                }
+                g = gorder[pick];
+                gorder[pick] = gorder[--left];
+                f = gfam[g];
+                if (f != SIZE_MAX) fam_round[f] = round_id;
+                pos = byg[gstart[g] + (size_t)sbi_rng_below(rng, gcount[g])];
+                if (!caps_allow(&c, r->eligible[pos])) continue;
+                taken[pos] = true;
+                caps_add(&c, r->eligible[pos]);
+                out[(*n)++] = r->eligible[pos];
+                got++;
+            }
         }
         if (got < q[s]) {
             for (i = 0; i < len; i++) byg[i] = members[lo + i];
@@ -699,8 +730,250 @@ done:
     free(gstart);
     free(byg);
     free(gorder);
+    free(gfam);
+    free(fam_round);
     free(taken);
     free(w);
+    return st;
+}
+
+/* ---- dv: Diversity Value (Rijkhoff et al. 1993; Rijkhoff & Bakker 1998), provisional ---- */
+
+/*
+ * The tree pruned to the eligible languages, as child lists. A node is live
+ * if an eligible language is at or below it; non-terminal if it is live and
+ * not a tip. Formula as given by Cysouw (2005: 556); the levels are counted
+ * as documented in docs/method/strategies.md.
+ */
+typedef struct dv_tree {
+    const sbi_request *r;
+    const sbi_tree *t;
+    bool *live;
+    size_t *first, *next; /* first live child, next live sibling (SIZE_MAX: none) */
+    size_t *tips;         /* eligible languages at or below */
+    double *dv;
+    size_t lmax;
+    bool *taken; /* per eligible position */
+    long *pos;   /* per dataset language: position in eligible, or -1 */
+    caps c;
+    size_t *out, *n, k;
+} dv_tree;
+
+static bool dv_nonterminal(const dv_tree *d, size_t v) { return d->live[v] && d->t->language[v] < 0; }
+
+/*
+ * L and N_x of the subtree of v: N[x - 1] for x = 1 .. L; returns L (0 for a
+ * tip). cnt and ends must be zero on entry; ends is zero again on return, and
+ * the caller clears cnt[0 .. L - 1].
+ */
+static size_t dv_levels(const dv_tree *d, size_t v, size_t *cnt, size_t *ends, size_t *stack, size_t *depth) {
+    size_t top = 0, maxd = 0, i;
+    if (!dv_nonterminal(d, v)) return 0;
+    stack[top] = v;
+    depth[top++] = 0;
+    while (top) {
+        size_t u = stack[--top], du = depth[top], ch;
+        bool inner = false;
+        cnt[du]++;
+        if (du > maxd) maxd = du;
+        for (ch = d->first[u]; ch != SIZE_MAX; ch = d->next[ch])
+            if (dv_nonterminal(d, ch)) {
+                inner = true;
+                stack[top] = ch;
+                depth[top++] = du + 1;
+            }
+        if (!inner) ends[du]++;
+    }
+    /* N_x: non-terminal nodes at level x, plus the lineages that ended above it */
+    {
+        size_t carried = 0;
+        for (i = 0; i <= maxd; i++) {
+            size_t here = cnt[i];
+            cnt[i] = here + carried;
+            carried += ends[i];
+            ends[i] = 0;
+        }
+    }
+    return maxd + 1;
+}
+
+static double dv_value(const dv_tree *d, const size_t *N, size_t L) {
+    double total = 0.0, Lf = (double)L, Lm = (double)d->lmax;
+    size_t x;
+    if (L == 0) return 1.0;
+    for (x = 1; x <= L; x++) {
+        double grow = (double)N[x - 1] - (x > 1 ? (double)N[x - 2] : 0.0);
+        total += grow * (Lf - (double)x + 1.0) / Lf * (Lm - (double)x + 1.0) / Lm;
+    }
+    return total;
+}
+
+static bool dv_take(dv_tree *d, size_t node) {
+    long lang = d->t->language[node], p;
+    if (lang < 0) return false;
+    p = d->pos[lang];
+    if (p < 0 || d->taken[p] || !caps_allow(&d->c, (size_t)lang)) return false;
+    d->taken[p] = true;
+    caps_add(&d->c, (size_t)lang);
+    d->out[(*d->n)++] = (size_t)lang;
+    return true;
+}
+
+/*
+ * q languages from the subtree of v: if q is at most the number of live
+ * children, q children drawn with probability proportional to their DV, one
+ * language from each; otherwise q shared among the children in proportion to
+ * their DV, at least one each, and the same below.
+ */
+static sb_status dv_assign(dv_tree *d, sbi_rng *rng, size_t v, size_t q, sb_error *err) {
+    size_t nc = 0, ch, i;
+    size_t *kids, *cap, *share;
+    double *w;
+    sb_status st = SB_OK;
+    if (q == 0) return SB_OK;
+    if (d->t->language[v] >= 0) {
+        dv_take(d, v);
+        return SB_OK;
+    }
+    for (ch = d->first[v]; ch != SIZE_MAX; ch = d->next[ch]) nc++;
+    kids = sbi_alloc(nc + 1, sizeof *kids);
+    cap = sbi_alloc(nc + 1, sizeof *cap);
+    share = sbi_calloc(nc + 1, sizeof *share);
+    w = sbi_alloc(nc + 1, sizeof *w);
+    if (!kids || !cap || !share || !w) {
+        st = sbi_fail(err, SB_ERR_NOMEM, "out of memory");
+        goto done;
+    }
+    i = 0;
+    for (ch = d->first[v]; ch != SIZE_MAX; ch = d->next[ch]) {
+        kids[i] = ch;
+        cap[i] = d->tips[ch];
+        w[i++] = d->dv[ch];
+    }
+    if (q <= nc) {
+        size_t got;
+        for (got = 0; got < q; got++) {
+            double total = 0.0, x;
+            size_t pick = SIZE_MAX;
+            for (i = 0; i < nc; i++)
+                if (!share[i]) total += w[i];
+            x = sbi_rng_unit(rng) * total;
+            for (i = 0; i < nc; i++) {
+                if (share[i]) continue;
+                pick = i;
+                if (x < w[i]) break;
+                x -= w[i];
+            }
+            share[pick] = 1;
+        }
+    } else {
+        st = allocate(rng, nc, q, 1, w, cap, share, err);
+        if (st != SB_OK) goto done;
+    }
+    for (i = 0; i < nc && st == SB_OK; i++) st = dv_assign(d, rng, kids[i], share[i], err);
+done:
+    free(kids);
+    free(cap);
+    free(share);
+    free(w);
+    return st;
+}
+
+static sb_status diversity_value(const sbi_request *r, sbi_rng *rng, size_t *out, size_t *n, sb_error *err) {
+    const sbi_tree *t = r->tree;
+    size_t nodes = t->nodes, v, i;
+    dv_tree d;
+    size_t *cnt = NULL, *ends = NULL, *stack = NULL, *depth = NULL, *L = NULL;
+    bool have_caps = false;
+    sb_status st = SB_OK;
+    *n = 0;
+    memset(&d, 0, sizeof d);
+    d.r = r;
+    d.t = t;
+    d.out = out;
+    d.n = n;
+    d.live = sbi_calloc(nodes, sizeof *d.live);
+    d.first = sbi_alloc(nodes, sizeof *d.first);
+    d.next = sbi_alloc(nodes, sizeof *d.next);
+    d.tips = sbi_calloc(nodes, sizeof *d.tips);
+    d.dv = sbi_calloc(nodes, sizeof *d.dv);
+    d.taken = sbi_calloc(r->m + 1, sizeof *d.taken);
+    d.pos = sbi_alloc(r->ds->n + 1, sizeof *d.pos);
+    cnt = sbi_calloc(nodes + 1, sizeof *cnt);
+    ends = sbi_calloc(nodes + 1, sizeof *ends);
+    stack = sbi_alloc(nodes + 1, sizeof *stack);
+    depth = sbi_alloc(nodes + 1, sizeof *depth);
+    L = sbi_calloc(nodes, sizeof *L);
+    if (!d.live || !d.first || !d.next || !d.tips || !d.dv || !d.taken || !d.pos || !cnt || !ends || !stack ||
+        !depth || !L || !(have_caps = caps_init(&d.c, r))) {
+        st = sbi_fail(err, SB_ERR_NOMEM, "out of memory");
+        goto done;
+    }
+    if (r->k > r->m) {
+        st = too_few(err, r->k, r->m);
+        goto done;
+    }
+    for (i = 0; i < r->ds->n; i++) d.pos[i] = -1;
+    for (i = 0; i < r->m; i++) {
+        d.pos[r->eligible[i]] = (long)i;
+        d.live[t->tip_of[r->eligible[i]]] = true;
+        d.tips[t->tip_of[r->eligible[i]]] = 1;
+    }
+    for (v = nodes; v-- > 1;)
+        if (d.live[v]) {
+            d.live[t->parent[v]] = true;
+            d.tips[t->parent[v]] += d.tips[v];
+        }
+    /* child lists in preorder (children added in reverse, so walk backwards) */
+    for (v = 0; v < nodes; v++) d.first[v] = d.next[v] = SIZE_MAX;
+    for (v = nodes; v-- > 1;)
+        if (d.live[v]) {
+            size_t p = (size_t)t->parent[v];
+            d.next[v] = d.first[p];
+            d.first[p] = v;
+        }
+    /* L of every non-terminal node below the root; L_max over the stocks */
+    for (v = 1; v < nodes; v++) {
+        L[v] = dv_levels(&d, v, cnt, ends, stack, depth);
+        memset(cnt, 0, L[v] * sizeof *cnt);
+        if (t->parent[v] == 0 && L[v] > d.lmax) d.lmax = L[v];
+    }
+    if (d.lmax == 0) d.lmax = 1;
+    for (v = 1; v < nodes; v++) {
+        if (!d.live[v]) continue;
+        dv_levels(&d, v, cnt, ends, stack, depth);
+        d.dv[v] = dv_value(&d, cnt, L[v]);
+        memset(cnt, 0, L[v] * sizeof *cnt);
+    }
+    st = dv_assign(&d, rng, 0, r->k, err);
+    /* languages a cap kept out are replaced at random */
+    if (st == SB_OK && *n < r->k) {
+        size_t *rest = stack, nr = 0;
+        for (i = 0; i < r->m; i++)
+            if (!d.taken[i]) rest[nr++] = i;
+        sbi_rng_select(rng, rest, nr, nr);
+        for (i = 0; i < nr && *n < r->k; i++) {
+            size_t lang = r->eligible[rest[i]];
+            if (!caps_allow(&d.c, lang)) continue;
+            caps_add(&d.c, lang);
+            out[(*n)++] = lang;
+        }
+        if (*n < r->k) st = too_few(err, r->k, *n);
+    }
+done:
+    if (have_caps) caps_free(&d.c);
+    free(d.live);
+    free(d.first);
+    free(d.next);
+    free(d.tips);
+    free(d.dv);
+    free(d.taken);
+    free(d.pos);
+    free(cnt);
+    free(ends);
+    free(stack);
+    free(depth);
+    free(L);
     return st;
 }
 
@@ -717,7 +990,9 @@ sb_status sbi_strategy_run(const sbi_request *r, sbi_rng *rng, size_t *out, size
     case SBI_SAMBA_PROGRESSIVE: return samba_progressive(r, rng, out, n, err);
     case SBI_WEIGHTED: return weighted(r, rng, out, n, err);
     case SBI_GRID: return grid(r, rng, out, n, err);
-    case SBI_QUOTA: return quota(r, rng, out, n, err);
+    case SBI_QUOTA:
+    case SBI_GM: return quota(r, rng, out, n, err);
+    case SBI_DV: return diversity_value(r, rng, out, n, err);
     }
     return sbi_fail(err, SB_ERR_ARGUMENT, "unknown strategy");
 }

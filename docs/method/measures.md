@@ -17,6 +17,25 @@ filters define the universe against which coverage is measured.
 | `outside_universe` | sample languages outside the universe |
 | `baseline`, `<measure>_percentile` | with `baseline=N`: the share of N random samples of the same size from the universe, with the same caps, that score below the sample (ties count half) |
 
+With `test=<column>`, Dryer's (1989, 1992) area test of a yes/no column
+(`1` has the type, `0` lacks it; other values are ignored), over the areas of
+the `areas` column (by default `dryer_area`, a language's first value). In
+each area, the sample's genera with a language that has the type and those
+with one that lacks it are counted; a genus can count for both (Dryer 1989:
+n. 3), and a language without a genus is its own.
+
+| key | meaning |
+| --- | --- |
+| `dryer_yes:<area>`, `dryer_no:<area>` | genera with and without the type in each area |
+| `dryer_areas` | areas with at least one counted genus |
+| `dryer_conforming`, `dryer_against` | areas where genera with the type outnumber those without, and the reverse; ties are neither |
+| `dryer_p` | the one-sided sign test: the probability of at least `dryer_conforming` of the untied areas conforming by chance (1/64 when all six conform) |
+| `dryer_proportion` | the mean over areas of the share of genera with the type (Dryer 1992: n. 5) |
+
+The test reads the sample as Dryer read his database: a convenience sample
+counted by genus. It tests a preference for the type; for the opposite
+preference, test the reversed column.
+
 A measure that does not apply is NaN: the tree measures when a language is
 not in the tree, the geographic ones when a language has no coordinates.
 For duplicates and `geo_min_km`, a low percentile is the better one.

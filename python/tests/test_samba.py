@@ -165,7 +165,9 @@ def test_quota_allocation(world):
     equal, _ = shares(allocation="equal")
     assert sorted(equal.values()) == [10] * 6
     _, r = shares()
-    assert len({genus[x] for x in r.ids}) == 60  # one per genus while genera last
+    for a in set(area.values()):  # one per genus while a stratum's genera last (a genus can span two)
+        inside = [genus[x] for x in r.ids if area[x] == a]
+        assert len(set(inside)) == len(inside)
     floor, _ = shares(allocation="languages", quota_min=8)
     assert min(floor.values()) >= 8
     with pytest.raises(samba.SambaError, match="quota_min"):
@@ -183,3 +185,57 @@ def test_weighted_by_family_reaches_more_families(world):
     by_family = world.sample("weighted", k=100, seed=4, weighting="family").ids
     plain = world.sample("random", k=100, seed=4).ids
     assert len({family[x] for x in by_family}) > len({family[x] for x in plain}) + 30
+
+
+def _gm_world():
+    """Miestamo, Bakker & Arppe (2016: 257, Table 2): genera per Dryer area, three languages each."""
+    genera = {"Africa": 74, "Eurasia": 43, "Southeast Asia & Oceania": 66, "Australia-New Guinea": 140,
+              "North America": 92, "South America": 106}
+    rows = ["id\tgenus\tfamily\tdryer_area"]
+    for k, (area, g) in enumerate(genera.items()):
+        rows += [f"a{k}g{i}_{j}\ta{k}g{i}\ta{k}f{i % 7}\t{area}" for i in range(g) for j in range(3)]
+    return list(genera), samba.Dataset("\n".join(rows) + "\n")
+
+
+@pytest.mark.parametrize(("n", "table"), [
+    (50, [7, 4, 6, 13, 9, 10]), (100, [14, 8, 13, 27, 18, 20]), (150, [21, 12, 19, 40, 27, 30]),
+    (200, [28, 17, 25, 54, 35, 41]), (300, [43, 25, 38, 81, 53, 61]), (400, [57, 33, 51, 108, 71, 81]),
+    (500, [71, 42, 64, 135, 89, 102]), (600, [85, 50, 76, 161, 106, 122])])
+def test_gm_shares_match_miestamo_table_2(n, table):
+    """Equal wherever the table sums to n; elsewhere their rounding misses n and ours is off by one area."""
+    areas, ds = _gm_world()
+    area = dict(zip(ds.ids, ds.column("dryer_area"), strict=True))
+    genus = dict(zip(ds.ids, ds.column("genus"), strict=True))
+    family = dict(zip(ds.ids, ds.column("family"), strict=True))
+    r = ds.sample("gm", k=n, seed=1)
+    got = [sum(area[x] == a for x in r.ids) for a in areas]
+    assert sum(got) == n
+    if sum(table) == n:
+        assert got == table
+    else:
+        assert sum(abs(a - b) for a, b in zip(got, table, strict=True)) == abs(sum(table) - n)
+    assert len({genus[x] for x in r.ids}) == min(n, 521)  # one per genus while genera last
+    # families in rotation: within an area, no family gives a second genus before each has given one
+    for a in areas:
+        fams = [family[x] for x in r.ids if area[x] == a]
+        counts = {f: fams.count(f) for f in set(fams)}
+        assert max(counts.values()) - min(counts.values()) <= 1 or len(counts) == 7
+
+
+def test_dv_and_gm_on_the_world(world):
+    family = dict(zip(world.ids, world.column("family"), strict=True))
+    r = world.sample("dv", k=100, seed=1)
+    assert len({family[x] for x in r.ids}) == 100  # fewer than the stocks: one from each of k stocks
+    r = world.sample("dv", k=1000, seed=1)
+    assert len(set(r.ids)) == 1000
+    r = world.sample("gm", k=100, seed=1, genus="wals_genus", require="wals")
+    assert len(r.ids) == 100
+
+
+def test_dryer_test(world):
+    r = world.sample("gm", k=200, seed=3, require="grambank")
+    e = world.evaluate(r.ids, test="grambank")
+    assert e["dryer_areas"] == 6 and e["dryer_conforming"] == 6 and e["dryer_p"] == 1 / 64
+    assert e["dryer_proportion"] == 1.0
+    with pytest.raises(samba.SambaError, match="no column"):
+        world.evaluate(r.ids, test="nothing")

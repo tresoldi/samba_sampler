@@ -140,6 +140,31 @@ def newick(parent: dict, values: dict, leaves: list) -> tuple:
     return write(None, root_h) + ";\n", root_h
 
 
+# Dryer's (1992: 83) six areas from Glottolog's macroareas and families. His key: "Africa includes
+# Semitic languages of southwest Asia"; "SEAsia&Oc = Southeast Asia (Sino-Tibetan, Thai, and
+# Mon-Khmer) and Oceania (Austronesian)", with Munda in Eurasia (Miestamo et al. 2016: 240);
+# "Aus-NewGui = Australia and New Guinea, excluding Austronesian languages of New Guinea"; "SAmer =
+# South America, including languages in Central America except Mayan and Aztecan languages".
+# Hmong-Mien goes with Southeast Asia, and the Central American families are named, since Glottolog
+# puts Central America in North America (docs/guide/bundle.md).
+DRYER_SEAO = {"Sino-Tibetan", "Tai-Kadai", "Austroasiatic", "Austronesian", "Hmong-Mien"}
+DRYER_CENTRAL = {"Chibchan", "Misumalpan", "Lencan", "Jicaquean", "Xincan"}
+MUNDA = "mund1335"
+
+
+def dryer_area(macroarea: str, family: str, ancestors: set) -> str:
+    first = macroarea.split(";")[0]
+    if family == "Afro-Asiatic":
+        return "Africa"
+    if family in DRYER_SEAO and MUNDA not in ancestors:
+        return "Southeast Asia & Oceania"
+    if first in ("Australia", "Papunesia"):
+        return "Australia-New Guinea"
+    if first == "North America" and family in DRYER_CENTRAL:
+        return "South America"
+    return first
+
+
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -227,11 +252,20 @@ def main() -> int:
         flag_meta[name]["glottocodes_not_mapped"] = unmapped
 
     columns = ["id", "name", "latitude", "longitude", "iso", "family", "family_name", "macroarea", "genus",
-               "genus_name"] + [f"genus.{m['id']}" for m in manifest_models if m["kind"] != "release"] + [
+               "genus_name", "dryer_area"] + [f"genus.{m['id']}" for m in manifest_models if m["kind"] != "release"] + [
                "wals_genus", "glottolog", "asjp", "wals"] + list(FLAG_SOURCES)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "trees").mkdir(exist_ok=True)
     lines = ["\t".join(columns)]
+    gparent = glottolog.tree().parent
+
+    def ancestors(gc):
+        out, n = set(), gc
+        while n is not None:
+            out.add(n)
+            n = gparent.get(n)
+        return out
+
     for r in inscope_rows:
         gc = r["glottocode"]
         fam = glottolog.family_gc(gc)
@@ -240,6 +274,7 @@ def main() -> int:
             "id": gc, "name": r["name"], "latitude": r["latitude"], "longitude": r["longitude"],
             "iso": r["iso"], "family": fam, "family_name": glottolog.name(fam) if fam != gc else r["name"],
             "macroarea": r["macroareas"], "genus": rel["genus_id"], "genus_name": rel["genus_name"],
+            "dryer_area": dryer_area(r["macroareas"], glottolog.name(fam) if fam != gc else "", ancestors(gc)),
             "wals_genus": wals.get(gc, ""), "glottolog": "1", "asjp": rel["has_usable_wordlist"],
             "wals": "1" if gc in wals else "0",
         }

@@ -8,7 +8,7 @@ same bundle gives the same samples on every platform.
 
 | key | default | meaning |
 | --- | --- | --- |
-| `strategy` | `random` | `random`, `genus`, `family`, `greedy-pd`, `maxmin`, `samba`, `samba-progressive`, `quota`, `grid`, `weighted` ([strategies](../method/strategies.md)) |
+| `strategy` | `random` | `random`, `genus`, `family`, `greedy-pd`, `maxmin`, `samba`, `samba-progressive`, `quota`, `gm`, `dv`, `grid`, `weighted` ([strategies](../method/strategies.md)) |
 | `k` | `0` | sample size; for `genus`, `family` and `grid`, 0 means one per group or cell |
 | `samples` | `1` | number of samples, drawn one after the other from the same random stream |
 | `seed` | `0` | a whole number, or any text (hashed with FNV-1a) |
@@ -20,7 +20,7 @@ same bundle gives the same samples on every platform.
 | `genus` | `genus` | the column of genera: `genus` (the release) or `genus.<model>` |
 | `family` | `family` | the column of families |
 | `macroarea` | `macroarea` | the column of macroareas, for the measures |
-| `tree` | `glottolog-asjp` | the tree for `greedy-pd`, the `tree` distance and the phylogenetic measures |
+| `tree` | `glottolog-asjp` | the tree for `greedy-pd`, `dv`, the `tree` distance and the phylogenetic measures |
 | `between` | `root` | how languages of different families relate on a tree: `root` (the common root of the tree) or a number f ≥ 0 (a forest: see [strategies](../method/strategies.md#the-trees)) |
 | `distance` | `tree` | comma-separated sources with optional weights: `tree`, `tree:<name>`, `geo`, `matrix:<name>`, as `tree*2,geo` |
 | `scaling` | `max` | how each source is put on a common scale before weighting: `max`, `quantile`, `zscore` |
@@ -33,6 +33,8 @@ same bundle gives the same samples on every platform.
 | `quota_min` | `0` | `quota`: the least each stratum gets (or all it has) before the proportional shares |
 | `cell` | `10` | `grid`: the cell size in degrees, 0.5 to 90 |
 | `weighting` | `gsc` | `weighted`: `genus`, `family` or `gsc` (tree weights) |
+| `test` | | `evaluate`: a yes/no column for Dryer's area test ([measures](../method/measures.md)) |
+| `areas` | `dryer_area` | `evaluate`: the column of areas for the test |
 
 ## The universe and the eligible languages
 

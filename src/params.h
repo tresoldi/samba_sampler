@@ -31,6 +31,8 @@ typedef enum sbi_key {
     SBI_QUOTA_MIN,
     SBI_CELL,
     SBI_WEIGHTING,
+    SBI_TEST,
+    SBI_AREAS,
     SBI_NKEYS
 } sbi_key;
 

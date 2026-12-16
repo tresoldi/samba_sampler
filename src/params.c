@@ -16,7 +16,7 @@ typedef struct spec {
 /* The order here is the order of the recipe. */
 static const spec SPECS[SBI_NKEYS] = {
     {"strategy", "random", CHOICE,
-     "|random|genus|family|greedy-pd|maxmin|samba|samba-progressive|weighted|grid|quota|"},
+     "|random|genus|family|greedy-pd|maxmin|samba|samba-progressive|weighted|grid|quota|gm|dv|"},
     {"k", "0", COUNT, NULL},
     {"samples", "1", COUNT, NULL},
     {"seed", "0", SEED, NULL},
@@ -42,6 +42,8 @@ static const spec SPECS[SBI_NKEYS] = {
     {"quota_min", "0", COUNT, NULL},
     {"cell", "10", DEGREES, NULL},
     {"weighting", "gsc", CHOICE, "|genus|family|gsc|"},
+    {"test", "", TEXT, NULL},
+    {"areas", "dryer_area", TEXT, NULL},
 };
 
 const char *sbi_key_name(sbi_key k) { return SPECS[k].name; }

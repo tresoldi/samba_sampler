@@ -45,8 +45,51 @@ largest remainders (Hamilton's method), ties broken at random, and a stratum
 never gets more than it holds; any excess goes round again to the strata
 with room. Within a stratum, genera are taken in random order with a random
 member of each; only when the stratum's share exceeds its genera are the
-remaining languages drawn at random. `stratum=family` with `allocation=equal`
-spreads a sample over families as evenly as possible.
+remaining languages drawn at random. As in Miestamo, Bakker & Arppe
+(2016: 257), the genera are drawn with families in rotation: a family that
+has given a language is unavailable until every family of the stratum has,
+when a new round starts. `stratum=family` with `allocation=equal` spreads a
+sample over families as evenly as possible; `stratum=family` with
+`allocation=genera` is Bell's (1978) allocation, shares proportional to the
+genera of each stock.
+
+**gm.** The Genus–Macroarea method's *primary sample* (Miestamo 2005;
+Miestamo, Bakker & Arppe 2016: 256–258): `quota` over Dryer's (1992) six
+areas (the bundle's `dryer_area`; see [the bundle](../guide/bundle.md)) with
+shares in proportion to genera. The paper's genera are WALS's: use
+`genus=wals_genus` (and `require=wals`) to follow it, or the default, the
+genera of glottogenera. The paper rounds each area's share separately, so
+its Table 2 does not always sum to n (49 for n = 50); here the shares are
+rounded by largest remainders and always sum to n. They equal the table's
+wherever its row sums to n, and differ by one language in one area
+elsewhere (tested in `python/tests/test_samba.py`). Beyond one language per
+genus, the paper adds second languages from genera spread over families;
+here the rest of an area's share is drawn at random from its languages. The
+paper's computerised variant (2016: 264), which reduces a genus sample, is
+not implemented.
+
+**dv.** The Diversity Value method (Rijkhoff et al. 1993; Rijkhoff & Bakker
+1998), **provisional**: implemented from the formula as given by Cysouw
+(2005: 556) and the description in Miestamo et al. (2016: 244), without the
+primary texts. On `tree` pruned to the eligible languages, the DV of a node
+is
+
+  DV = Σ_{x=1..L} (N_x − N_{x−1}) · (L − x + 1)/L · (L_max − x + 1)/L_max
+
+where level 1 is the node itself, N_x is the number of non-terminal nodes at
+level x, L the number of levels with non-terminal nodes, and L_max the
+largest L of any stock. Languages (terminal nodes) are not counted. Our
+reading where the sources are silent: a lineage that ends above level x is
+carried down and counted in N_x, so that N never decreases; a language, or a
+node whose children are all languages, has DV 1, as isolates do in Rijkhoff
+& Bakker (1998). The sample is assigned top-down from the root of the tree,
+whose children are the stocks: if the share of a node is at most its number
+of children, that many children are drawn with probability proportional to
+their DV, one language from each; otherwise each child gets one and the
+rest is shared in proportion to DV by largest remainders, and so on down. A
+language a cap keeps out is replaced at random. DV uses only the topology:
+on the Glottolog-based trees, the classification. To be checked against
+Rijkhoff & Bakker (1998: 271–282) before it is called faithful.
 
 **grid.** Spatial strata. The globe is cut into bands of `cell` degrees of
 latitude, and each band into as many cells as keep them about `cell` degrees

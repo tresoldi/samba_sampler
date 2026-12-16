@@ -1,5 +1,6 @@
 /* Measures of a sample (docs/method/measures.md). */
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -222,6 +223,91 @@ static void measure_all(context *c, const size_t *s, size_t n, double *v) {
     }
 }
 
+static bool push(sb_report *rep, size_t *cap, const char *key, double value);
+
+/*
+ * Dryer's (1989, 1992) test of a yes/no column (1 or 0; other values are
+ * ignored) over large areas: in each area, the genera of the sample with a
+ * language that has the type and those with one that lacks it (a genus can
+ * count for both). An area conforms if the first outnumber the second, and
+ * goes against it if fewer; the sign test gives the one-sided probability of
+ * at least that many conforming areas among those that are not tied.
+ */
+static sb_status dryer_test(const sbi_request *r, const sb_params *p, const size_t *s, size_t n, sb_report *rep,
+                            size_t *cap, sb_error *err) {
+    const sb_dataset *ds = r->ds;
+    const char *test = sbi_param(p, SBI_TEST), *areas = sbi_param(p, SBI_AREAS);
+    size_t tcol = sbi_dataset_column(ds, test), *area_of = NULL, narea = 0, i, j, a;
+    size_t *yes = NULL, *no = NULL, counted = 0, conform = 0, against = 0;
+    char **names = NULL, key[300];
+    double share = 0.0, pval = 0.0, term;
+    sb_status st;
+    if (!*test) return SB_OK;
+    if (tcol == SIZE_MAX) return sbi_fail(err, SB_ERR_MISSING, "no column %s to test", test);
+    if (sbi_dataset_column(ds, areas) == SIZE_MAX) return sbi_fail(err, SB_ERR_MISSING, "no area column %s", areas);
+    st = sbi_first_item_groups(ds, areas, &area_of, &names, &narea, err);
+    if (st != SB_OK) goto done;
+    yes = sbi_calloc(narea + 1, sizeof *yes);
+    no = sbi_calloc(narea + 1, sizeof *no);
+    if (!yes || !no) goto nomem;
+    /* each (area, genus) once, at its first language in the sample; a language without a genus is its own */
+    for (i = 0; i < n; i++) {
+        size_t g = r->genus_of[s[i]];
+        bool first = true, has = false, lacks = false;
+        a = area_of[s[i]];
+        if (a == SIZE_MAX) continue;
+        for (j = 0; j < i && first; j++)
+            if (area_of[s[j]] == a && g != SIZE_MAX && r->genus_of[s[j]] == g) first = false;
+        if (!first) continue;
+        for (j = i; j < n; j++) {
+            const char *v;
+            if (j != i && (g == SIZE_MAX || area_of[s[j]] != a || r->genus_of[s[j]] != g)) continue;
+            v = ds->values[tcol][s[j]];
+            if (v && strcmp(v, "1") == 0) has = true;
+            if (v && strcmp(v, "0") == 0) lacks = true;
+        }
+        yes[a] += has;
+        no[a] += lacks;
+    }
+    for (a = 0; a < narea; a++) {
+        if (!yes[a] && !no[a]) continue;
+        counted++;
+        share += (double)yes[a] / (double)(yes[a] + no[a]);
+        conform += yes[a] > no[a];
+        against += yes[a] < no[a];
+    }
+    /* P(X >= conform), X ~ Binomial(conform + against, 1/2) */
+    {
+        size_t m = conform + against, x;
+        term = 1.0;
+        for (x = 0; x < m; x++) term *= 0.5;
+        for (x = 0; x <= m; x++) {
+            if (x >= conform) pval += term;
+            term = term * (double)(m - x) / (double)(x + 1);
+        }
+    }
+    if (!push(rep, cap, "dryer_areas", (double)counted) || !push(rep, cap, "dryer_conforming", (double)conform) ||
+        !push(rep, cap, "dryer_against", (double)against) || !push(rep, cap, "dryer_p", conform + against ? pval : NAN) ||
+        !push(rep, cap, "dryer_proportion", counted ? share / (double)counted : NAN))
+        goto nomem;
+    for (a = 0; a < narea; a++) {
+        snprintf(key, sizeof key, "dryer_yes:%s", names[a]);
+        if (!push(rep, cap, key, (double)yes[a])) goto nomem;
+        snprintf(key, sizeof key, "dryer_no:%s", names[a]);
+        if (!push(rep, cap, key, (double)no[a])) goto nomem;
+    }
+    goto done;
+nomem:
+    st = sbi_fail(err, SB_ERR_NOMEM, "out of memory");
+done:
+    for (i = 0; i < narea; i++) free(names[i]);
+    free(names);
+    free(area_of);
+    free(yes);
+    free(no);
+    return st;
+}
+
 static bool push(sb_report *rep, size_t *cap, const char *key, double value) {
     if (!sbi_reserve((void **)&rep->keys, cap, rep->count + 1, sizeof *rep->keys)) return false;
     {
@@ -275,6 +361,8 @@ sb_status sb_evaluate(const sb_dataset *ds, const sb_params *p, const size_t *me
         free(in);
         if (!push(rep, &cap, "outside_universe", (double)outside)) goto nomem;
     }
+    st = dryer_test(&r, p, members, n, rep, &cap, err);
+    if (st != SB_OK) goto fail;
     if (r.baseline) {
         /* percentiles against random samples of the same size from the same universe */
         size_t below[M_COUNT] = {0}, equal[M_COUNT] = {0}, valid[M_COUNT] = {0}, b, k;

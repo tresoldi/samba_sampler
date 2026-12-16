@@ -27,6 +27,9 @@ CASES = [
     {"strategy": "weighted", "k": 20, "seed": 11},
     {"strategy": "weighted", "k": 20, "seed": 12, "weighting": "family", "between": 0.5},
     {"strategy": "genus", "k": 10, "seed": 13, "samples": 3, "max_uses": 1},
+    {"strategy": "gm", "k": 30, "seed": 14},
+    {"strategy": "dv", "k": 30, "seed": 15},
+    {"strategy": "dv", "k": 300, "seed": 16, "tree": "bouckaert2025", "max_per_genus": 2},
 ]
 
 

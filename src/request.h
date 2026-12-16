@@ -20,7 +20,9 @@ typedef enum sbi_strategy {
     SBI_SAMBA_PROGRESSIVE,
     SBI_WEIGHTED,
     SBI_GRID,
-    SBI_QUOTA
+    SBI_QUOTA,
+    SBI_GM,
+    SBI_DV
 } sbi_strategy;
 
 typedef enum sbi_source_kind { SBI_SRC_TREE, SBI_SRC_GEO, SBI_SRC_MATRIX } sbi_source_kind;
@@ -71,6 +73,11 @@ typedef struct sbi_request {
 } sbi_request;
 
 /* `sampling`: restrict the eligible languages to those the strategy can use. */
+/* Groups by the first `;`-separated item of a column's values: *of per language (SIZE_MAX for none),
+ * the group names in order of first appearance. A missing column gives no groups. */
+sb_status sbi_first_item_groups(const sb_dataset *ds, const char *column, size_t **of, char ***names, size_t *n,
+                                sb_error *err);
+
 sb_status sbi_request_init(sbi_request *r, const sb_dataset *ds, const sb_params *p, bool sampling, sb_error *err);
 void sbi_request_free(sbi_request *r);
 /* Whether a language has data for every distance source. */

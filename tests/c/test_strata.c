@@ -1,4 +1,5 @@
 /* quota, grid and weighted strategies, and overlap control across samples (max_uses). */
+#include <math.h>
 #include <stdlib.h>
 
 #include "check.h"
@@ -199,6 +200,72 @@ int main(void) {
             for (i = 0; i < 3; i++) uses[sb_result_members(r, s)[i]]++;
         for (i = 0; i < 13; i++) CHECK(uses[i] <= 2);
         sb_result_free(r);
+    }
+    /* gm needs Dryer's areas, which the fixture lacks */
+    {
+        const char *kv[] = {"strategy=gm", "k=3", NULL};
+        r = draw(ds, kv, &st);
+        CHECK(st == SB_ERR_MISSING && !r);
+    }
+    /* dv: four stocks (A, B, C and the isolate i1); k = 4 takes one of each, k = 2 two of them */
+    {
+        const char *kv[] = {"strategy=dv", "k=4", "samples=20", NULL};
+        const char *kv2[] = {"strategy=dv", "k=13", NULL};
+        const char *kv3[] = {"strategy=dv", "k=7", "samples=20", NULL};
+        r = draw(ds, kv, &st);
+        CHECK(st == SB_OK);
+        for (s = 0; r && s < 20; s++) {
+            const size_t *m = sb_result_members(r, s);
+            CHECK(count_attr(ds, m, 4, "family", "A") == 1 && count_attr(ds, m, 4, "family", "B") == 1);
+            CHECK(count_attr(ds, m, 4, "family", "C") == 1 && count_attr(ds, m, 4, "family", "i1") == 1);
+        }
+        sb_result_free(r);
+        r = draw(ds, kv2, &st);
+        CHECK(st == SB_OK && sb_result_size(r, 0) == 13);
+        sb_result_free(r);
+        /* 7 over four stocks: the isolate 1, and inside A both genera, inside B both */
+        r = draw(ds, kv3, &st);
+        CHECK(st == SB_OK);
+        for (s = 0; r && s < 20; s++) {
+            const size_t *m = sb_result_members(r, s);
+            CHECK(count_attr(ds, m, 7, "family", "i1") == 1);
+            if (count_attr(ds, m, 7, "family", "A") >= 2)
+                CHECK(count_attr(ds, m, 7, "genus", "A1") >= 1 && count_attr(ds, m, 7, "genus", "A2") >= 1);
+            if (count_attr(ds, m, 7, "family", "B") >= 2)
+                CHECK(count_attr(ds, m, 7, "genus", "B1") >= 1 && count_attr(ds, m, 7, "genus", "B2") >= 1);
+        }
+        sb_result_free(r);
+    }
+    /*
+     * Dryer's test of `wals` over macroareas, on all 13 languages: Eurasia A1 yes and no, A2 yes
+     * (2 : 1, conforms); Africa B1 yes, B2 no (tied); South America C1 yes and no (tied); Papunesia
+     * yes (conforms). Two of two untied areas: p = 1/4.
+     */
+    {
+        const char *kv[] = {"test=wals", "areas=macroarea", NULL};
+        const char *kv2[] = {"test=nothing", NULL};
+        size_t all[13], i;
+        sb_params *p = params(kv);
+        sb_report *rep = NULL;
+        for (i = 0; i < 13; i++) all[i] = i;
+        CHECK(sb_evaluate(ds, p, all, 13, &rep, NULL) == SB_OK);
+        for (i = 0; rep && i < sb_report_count(rep); i++) {
+            const char *key = sb_report_key(rep, i);
+            double v = sb_report_value(rep, i);
+            if (!strcmp(key, "dryer_areas")) CHECK(v == 4.0);
+            if (!strcmp(key, "dryer_conforming")) CHECK(v == 2.0);
+            if (!strcmp(key, "dryer_against")) CHECK(v == 0.0);
+            if (!strcmp(key, "dryer_p")) CHECK(v == 0.25);
+            if (!strcmp(key, "dryer_proportion")) CHECK(fabs(v - (2.0 / 3.0 + 0.5 + 0.5 + 1.0) / 4.0) < 1e-12);
+            if (!strcmp(key, "dryer_yes:Eurasia")) CHECK(v == 2.0);
+            if (!strcmp(key, "dryer_no:Eurasia")) CHECK(v == 1.0);
+        }
+        sb_report_free(rep);
+        sb_params_free(p);
+        p = params(kv2);
+        rep = NULL;
+        CHECK(sb_evaluate(ds, p, all, 13, &rep, NULL) == SB_ERR_MISSING);
+        sb_params_free(p);
     }
     sb_dataset_free(ds);
     DONE();

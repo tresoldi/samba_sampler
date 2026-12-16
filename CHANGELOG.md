@@ -14,7 +14,12 @@ is superseded; its API is not kept (see docs/guide/migration.md).
   sources), stratified quotas (`quota`: strata from any column, shares by
   genera, languages or equal, with a minimum), equal-area spatial cells
   (`grid`), and weighted draws (`weighted`: by genus, by family, or GSC tree
-  weights).
+  weights); within quotas, families in rotation (Miestamo et al. 2016).
+- The Genus–Macroarea method (`gm`, Miestamo et al. 2016) over Dryer's six
+  areas, now a bundle column (`dryer_area`), and a provisional Diversity
+  Value method (`dv`, Rijkhoff et al. 1993) from Cysouw's (2005) statement
+  of the formula.
+- Dryer's (1989, 1992) area test of a yes/no column in `evaluate` (`test`).
 - Several samples with overlap control (`max_uses`).
 - Measures: coverage of genera, families and macroareas, duplicates, PD, MPD,
   MNTD, geographic spread, distance score, and percentiles against random
