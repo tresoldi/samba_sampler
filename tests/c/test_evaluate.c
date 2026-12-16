@@ -46,6 +46,9 @@ int main(void) {
         CHECK_NEAR(get(r, "mntd"), 5.2 / 4.0, 1e-12);
         /* score: tree distance scaled by its maximum, 2.0 */
         CHECK_NEAR(get(r, "score"), 10.6 / 6.0 / 2.0, 1e-12);
+        /* within families: only a1-a2 */
+        CHECK_NEAR(get(r, "mpd_within"), 0.6, 1e-12);
+        CHECK_NEAR(get(r, "score_within"), 0.6 / 2.0, 1e-12);
         CHECK(get(r, "geo_mean_km") > 1000.0);
         CHECK_NEAR(get(r, "geo_min_km"), sb_great_circle_km(50, 10, 51, 11), 1e-9);
         CHECK(get(r, "outside_universe") == 0);
@@ -70,6 +73,7 @@ int main(void) {
         const char *ids[] = {"a1", "i1"};
         r = eval(ds, none, ids, 2);
         CHECK(isnan(get(r, "geo_mean_km")) && !isnan(get(r, "pd")));
+        CHECK(isnan(get(r, "mpd_within"))); /* no two languages of one family */
         sb_report_free(r);
     }
     {

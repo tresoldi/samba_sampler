@@ -23,8 +23,9 @@ is superseded; its API is not kept (see docs/guide/migration.md).
 - Dryer's (1989, 1992) area test of a yes/no column in `evaluate` (`test`).
 - Several samples with overlap control (`max_uses`).
 - Measures: coverage of genera, families and macroareas, duplicates, PD, MPD,
-  MNTD, geographic spread, distance score, and percentiles against random
-  samples under the same conditions.
+  MNTD, geographic spread, distance score, MPD and score within families
+  (which still discriminate when families meet at a common root), and
+  percentiles against random samples under the same conditions.
 - Families on a tree meet at a common root, or form a forest with a chosen
   distance between them (`between`).
 - Distances: patristic on any model's tree, great-circle, user matrices;

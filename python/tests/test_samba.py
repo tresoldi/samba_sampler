@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 
 import pytest
 import samba_sampler as samba
@@ -100,6 +101,15 @@ def test_evaluate(world):
     assert e["genus_coverage_percentile"] > 0.99
     assert e["pd"] > 0 and e["geo_mean_km"] > 0
     assert 0 <= e["score_percentile"] <= 1
+
+
+def test_within_families(world):
+    # one per family: no pair within a family; a random sample has many, all closer than across families
+    one = world.evaluate(world.sample("family", k=100, seed=1).ids, distance="tree")
+    assert math.isnan(one["mpd_within"]) and math.isnan(one["score_within"])
+    e = world.evaluate(world.sample("random", k=100, seed=1).ids, distance="tree")
+    assert 0 < e["mpd_within"] < e["mpd"]
+    assert 0 < e["score_within"] < e["score"]
 
 
 def test_errors(world):

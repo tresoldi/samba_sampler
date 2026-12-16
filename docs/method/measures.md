@@ -12,8 +12,10 @@ filters define the universe against which coverage is measured.
 | `pd` | Faith's phylogenetic diversity on `tree`: the summed length of the branches from the sample's languages to the root |
 | `mpd` | mean pairwise patristic distance |
 | `mntd` | mean distance from each language to its nearest other in the sample |
+| `mpd_within` | mean patristic distance over the pairs of languages of the same family |
 | `geo_mean_km`, `geo_min_km`, `geo_mntd_km` | mean, smallest and mean nearest-neighbour great-circle distances |
 | `score` | mean pairwise combined `distance`, as the dispersion strategies use it |
+| `score_within` | the same over the pairs of languages of the same family |
 | `outside_universe` | sample languages outside the universe |
 | `baseline`, `<measure>_percentile` | with `baseline=N`: the share of N random samples of the same size from the universe, with the same caps, that score below the sample (ties count half) |
 
@@ -35,6 +37,15 @@ n. 3), and a language without a genus is its own.
 The test reads the sample as Dryer read his database: a convenience sample
 counted by genus. It tests a preference for the type; for the opposite
 preference, test the reversed column.
+
+When families meet at a common root (`between=root`, the default), almost
+every pair of a sample is in different families and so at the same distance,
+twice the root height: `mpd` and the tree part of `score` barely vary
+between samples (on the world, MPD is 2.12 to 2.14 for every strategy;
+analysis/comparison). `mpd_within` and `score_within` keep only the pairs
+of languages of one family, where the tree does discriminate. They are NaN
+for a sample with no two languages of one family, as with one language per
+family.
 
 A measure that does not apply is NaN: the tree measures when a language is
 not in the tree, the geographic ones when a language has no coordinates.

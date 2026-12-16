@@ -20,17 +20,19 @@ typedef enum measure {
     M_PD,
     M_MPD,
     M_MNTD,
+    M_MPD_WITHIN,
     M_GEO_MEAN,
     M_GEO_MIN,
     M_GEO_MNTD,
     M_SCORE,
+    M_SCORE_WITHIN,
     M_COUNT
 } measure;
 
 static const char *const NAMES[M_COUNT] = {
     "size",       "genera",       "families",         "macroareas",       "genus_coverage",   "family_coverage",
     "macroarea_coverage", "genus_duplicates", "family_duplicates", "pd", "mpd",           "mntd",
-    "geo_mean_km", "geo_min_km",  "geo_mntd_km",      "score"};
+    "mpd_within", "geo_mean_km", "geo_min_km",       "geo_mntd_km",      "score",            "score_within"};
 
 /* Higher is better for the percentile, except for duplicates. */
 struct sb_report {
@@ -117,6 +119,11 @@ static size_t with_group(const size_t *group_of, const size_t *s, size_t n) {
     return k;
 }
 
+/* both languages in the same family */
+static bool same_family(const sbi_request *r, size_t a, size_t b) {
+    return r->nfamilies && r->family_of[a] != SIZE_MAX && r->family_of[a] == r->family_of[b];
+}
+
 static void measure_all(context *c, const size_t *s, size_t n, double *v) {
     const sbi_request *r = c->r;
     const sb_dataset *ds = r->ds;
@@ -169,19 +176,28 @@ static void measure_all(context *c, const size_t *s, size_t n, double *v) {
             }
             v[M_PD] = pd;
             if (n >= 2) {
+                double within = 0.0;
+                size_t pairs = 0;
                 for (i = 0; i < n; i++) {
                     double nearest = HUGE_VAL;
                     for (j = 0; j < n; j++) {
                         double d;
                         if (i == j) continue;
                         d = sbi_request_patristic(r, t, s[i], s[j]);
-                        if (j > i) total += d;
+                        if (j > i) {
+                            total += d;
+                            if (same_family(r, s[i], s[j])) {
+                                within += d;
+                                pairs++;
+                            }
+                        }
                         if (d < nearest) nearest = d;
                     }
                     nn += nearest;
                 }
                 v[M_MPD] = total / ((double)n * (double)(n - 1) / 2.0);
                 v[M_MNTD] = nn / (double)n;
+                if (pairs) v[M_MPD_WITHIN] = within / (double)pairs;
             }
         }
     }
@@ -215,10 +231,19 @@ static void measure_all(context *c, const size_t *s, size_t n, double *v) {
         for (i = 0; i < n; i++)
             if (!sbi_request_has_distance(r, s[i])) all = false;
         if (all) {
-            double total = 0.0;
+            double total = 0.0, within = 0.0;
+            size_t pairs = 0;
             for (i = 0; i < n; i++)
-                for (j = i + 1; j < n; j++) total += sbi_request_distance(r, s[i], s[j]);
+                for (j = i + 1; j < n; j++) {
+                    double d = sbi_request_distance(r, s[i], s[j]);
+                    total += d;
+                    if (same_family(r, s[i], s[j])) {
+                        within += d;
+                        pairs++;
+                    }
+                }
             v[M_SCORE] = total / ((double)n * (double)(n - 1) / 2.0);
+            if (pairs) v[M_SCORE_WITHIN] = within / (double)pairs;
         }
     }
 }
