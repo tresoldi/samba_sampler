@@ -1,61 +1,34 @@
-# Contributing to SAMBA
+# Working on SAMBA
 
-Thank you for your interest in contributing to `samba_sampler`. Contributions of
-all kinds are welcome: bug reports, documentation improvements, new features, and
-test coverage.
+## Layout
 
-## Reporting issues
+| Path | What it is |
+| --- | --- |
+| `include/samba.h` | the public C API, the only header bindings use |
+| `src/` | the C library (see [docs/development/style.md](docs/development/style.md)) |
+| `tests/c/` | C tests (CMake/CTest) |
+| `tests/golden/` | samples every binding must reproduce |
+| `python/` | the Python package `samba_sampler` and its extension (`python/src/`) |
+| `data/bundle/` | the runtime data, built by `tools/build_bundle.py`; committed |
+| `tools/` | the bundle builder, the golden samples, the reference generator |
+| `docs/` | guides (`guide/`), method (`method/`), development |
 
-Please use the [GitHub issue tracker](https://github.com/tresoldi/samba_sampler/issues)
-to report bugs or request features. When reporting a bug, include:
-
-- The version of `samba_sampler` and of Python you are using.
-- A minimal, self-contained example that reproduces the problem.
-- The full traceback, if an exception is raised.
-
-## Development setup
-
-Clone the repository and install the package in editable mode together with the
-development and test extras:
+## Checks
 
 ```bash
-git clone https://github.com/tresoldi/samba_sampler.git
-cd samba_sampler
-python -m pip install -e ".[dev,test]"
+uv venv -p 3.12 .venv
+make test        # C tests and Python tests
+make sanitize    # C tests under ASan and UBSan
+make lint
 ```
 
-## Running the tests
+Run the full suite before pushing.
 
-The test suite is run with `pytest` and is configured to import the package
-directly from `src/`, so no installation step is required:
+## Rules
 
-```bash
-pytest
-```
-
-Please make sure the full test suite passes and add tests covering any new
-behaviour before opening a pull request.
-
-## Code style
-
-This project uses [black](https://black.readthedocs.io/) for formatting and
-[flake8](https://flake8.pycqa.org/) for linting:
-
-```bash
-black src tests
-flake8 src tests
-```
-
-## Pull requests
-
-1. Fork the repository and create a topic branch for your change.
-2. Keep changes focused; unrelated changes should go in separate pull requests.
-3. Update documentation and the changelog in `README.md` when relevant.
-4. Ensure the tests pass and the code is formatted before requesting review.
-
-## Code of conduct
-
-Everyone participating in this project is expected to be respectful and
-considerate. Harassment or abusive behaviour of any kind will not be tolerated.
-Please treat other contributors as you would like to be treated. Report any
-unacceptable behaviour to the maintainer at tiago@tresoldi.org.
+- Every computation is in C; bindings only load data and translate parameters.
+- Results must not depend on the platform (docs/method/determinism.md).
+  A change that alters samples regenerates `tests/golden/samples.json`
+  (`make golden`) and says so in CHANGELOG.md.
+- The bundle is rebuilt with `make bundle` from a glottogenera checkout and
+  committed with the code that needs it.

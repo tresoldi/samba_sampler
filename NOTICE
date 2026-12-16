@@ -1,0 +1,36 @@
+SAMBA: Sampling And Measuring Balance Across languages
+Copyright (c) 2023-2026 Tiago Tresoldi. The code is under the MIT licence (LICENSE).
+
+Versions up to 0.3.3 (tag v0.3.3-legacy) were a different, Python-only
+program under GPL-3.0; they remain under that licence.
+
+Third-party code
+----------------
+
+src/dmath.c ports the sine, cosine and arcsine kernels of fdlibm:
+
+  Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+  Developed at SunSoft, a Sun Microsystems, Inc. business.
+  Permission to use, copy, modify, and distribute this software is freely
+  granted, provided that this notice is preserved.
+
+The generator in src/rng.c implements xoshiro256** and splitmix64 by David
+Blackman and Sebastiano Vigna (public domain, CC0).
+
+Bundled data (data/bundle/, and the bundle in the packages)
+-----------------------------------------------------------
+
+The bundle is derived data; each part keeps the terms of its source.
+
+- Languages, coordinates, families, macroareas and the release genera and
+  tree: glottogenera (Tresoldi 2026, Data 11(12): 323,
+  doi:10.3390/data11120323), CC-BY-4.0, from Glottolog 5.3 (CC-BY-4.0),
+  ASJP (CC-BY-4.0) and WALS 2020.4 (CC-BY-4.0).
+- The bouckaert2025 tree and genera: from the global language tree of
+  Bouckaert et al., redistributed with the permission of the authors
+  (R. D. Gray, MPI-EVA), via glottogenera.
+- The upgma-asjp and nj-asjp trees and genera: glottogenera, CC-BY-4.0.
+- Availability flags (whether a language is in a dataset):
+  Grambank v1.0.3 (CC-BY-4.0); Lexibank, lexibank-analysed v2.2
+  (CC-BY-4.0); PHOIBLE 2.0.1 (CC-BY-SA-3.0). Full citations are in
+  data/bundle/manifest.json.

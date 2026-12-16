@@ -1,4 +1,0 @@
-cldfbench
-pyclts
-pyconcepticon
-pyglottolog

@@ -1,4 +1,0 @@
-include AUTHORS.md
-include LICENSE
-include README.md
-graft src/samba_sampler/etc
