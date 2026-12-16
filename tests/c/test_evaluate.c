@@ -52,6 +52,20 @@ int main(void) {
         sb_report_free(r);
     }
     {
+        /* forest: families 0.5 x (2 x root height 1.0) apart; each covered family adds 0.5 to PD */
+        const char *kv[] = {"between=0.5", NULL};
+        const char *kv0[] = {"between=0", NULL};
+        const char *ids[] = {"a1", "a2", "b1", "c1"};
+        r = eval(ds, kv, ids, 4);
+        CHECK_NEAR(get(r, "pd"), 1.1 + 0.9 + 0.4 + 1.5, 1e-12);
+        CHECK_NEAR(get(r, "mpd"), (0.6 + 5 * 1.0) / 6.0, 1e-12);
+        CHECK_NEAR(get(r, "score"), (0.6 + 5 * 1.0) / 6.0 / 1.8, 1e-12); /* scaled by the largest: b1-b3, 1.8 */
+        sb_report_free(r);
+        r = eval(ds, kv0, ids, 4);
+        CHECK_NEAR(get(r, "pd"), 1.1 + 0.9 + 0.4, 1e-12);
+        sb_report_free(r);
+    }
+    {
         /* the isolate has no coordinates: geographic measures do not apply */
         const char *ids[] = {"a1", "i1"};
         r = eval(ds, none, ids, 2);

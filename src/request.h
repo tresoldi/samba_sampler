@@ -53,6 +53,8 @@ typedef struct sbi_request {
     sbi_source *sources;
     size_t nsources;
     sbi_scaling scaling;
+    /* between families: NaN for the common root, else the share f (docs/method/strategies.md) */
+    double between;
     char *recipe;
 } sbi_request;
 
@@ -63,6 +65,10 @@ void sbi_request_free(sbi_request *r);
 bool sbi_request_has_distance(const sbi_request *r, size_t lang);
 /* The combined, scaled distance between two languages (dataset indexes). */
 double sbi_request_distance(const sbi_request *r, size_t a, size_t b);
+/* Patristic distance on a tree, with the request's treatment of families (`between`). */
+double sbi_request_patristic(const sbi_request *r, const sbi_tree *t, size_t a, size_t b);
+/* The length a node's branch counts for phylogenetic diversity under `between`. */
+double sbi_request_branch(const sbi_request *r, const sbi_tree *t, size_t node);
 /* Raw distance of one source. */
 double sbi_source_raw(const sbi_request *r, const sbi_source *s, size_t a, size_t b);
 

@@ -155,7 +155,7 @@ static void measure_all(context *c, const size_t *s, size_t n, double *v) {
                 size_t u = (size_t)t->tip_of[s[i]];
                 while (u != 0 && !c->mark[u]) {
                     c->mark[u] = true;
-                    pd += t->length[u];
+                    pd += sbi_request_branch(r, t, u);
                     u = (size_t)t->parent[u];
                 }
             }
@@ -173,7 +173,7 @@ static void measure_all(context *c, const size_t *s, size_t n, double *v) {
                     for (j = 0; j < n; j++) {
                         double d;
                         if (i == j) continue;
-                        d = sbi_tree_distance(t, s[i], s[j]);
+                        d = sbi_request_patristic(r, t, s[i], s[j]);
                         if (j > i) total += d;
                         if (d < nearest) nearest = d;
                     }

@@ -215,9 +215,21 @@ bool sbi_request_has_distance(const sbi_request *r, size_t lang) {
     return true;
 }
 
+double sbi_request_patristic(const sbi_request *r, const sbi_tree *t, size_t a, size_t b) {
+    if (!isnan(r->between) && a != b &&
+        sbi_tree_lca(t, (size_t)t->tip_of[a], (size_t)t->tip_of[b]) == 0)
+        return r->between * 2.0 * t->max_depth;
+    return sbi_tree_distance(t, a, b);
+}
+
+double sbi_request_branch(const sbi_request *r, const sbi_tree *t, size_t node) {
+    if (!isnan(r->between) && t->parent[node] == 0) return r->between * t->max_depth;
+    return t->length[node];
+}
+
 double sbi_source_raw(const sbi_request *r, const sbi_source *s, size_t a, size_t b) {
     switch (s->kind) {
-    case SBI_SRC_TREE: return sbi_tree_distance(s->tree, a, b);
+    case SBI_SRC_TREE: return sbi_request_patristic(r, s->tree, a, b);
     case SBI_SRC_GEO: return sbi_geo_distance(r->ds, a, b);
     case SBI_SRC_MATRIX: return sbi_matrix_distance(s->matrix, a, b);
     }
@@ -267,7 +279,9 @@ static int cmp_double(const void *x, const void *y) {
 }
 
 /* The largest patristic distance between two of the languages marked in `in`. */
-static double tree_diameter(const sbi_tree *t, const bool *in) {
+static double tree_diameter(const sbi_request *r, const sbi_tree *t, const bool *in) {
+    bool forest = !isnan(r->between);
+    size_t families = 0;
     size_t n = t->nodes, i;
     double *deep = sbi_alloc(n, sizeof *deep), best = 0.0;
     if (!deep) return NAN;
@@ -277,6 +291,11 @@ static double tree_diameter(const sbi_tree *t, const bool *in) {
         if (lang >= 0 && in[lang]) deep[i] = t->depth[i];
         if (i > 0 && deep[i] >= 0) {
             size_t par = (size_t)t->parent[i];
+            if (forest && par == 0) {
+                /* families meet only through `between` */
+                families++;
+                continue;
+            }
             if (deep[par] >= 0) {
                 double through = deep[par] + deep[i] - 2.0 * t->depth[par];
                 if (through > best) best = through;
@@ -285,6 +304,7 @@ static double tree_diameter(const sbi_tree *t, const bool *in) {
         }
     }
     free(deep);
+    if (forest && families > 1 && r->between * 2.0 * t->max_depth > best) best = r->between * 2.0 * t->max_depth;
     return best;
 }
 
@@ -301,7 +321,7 @@ static sb_status scale_sources(sbi_request *r, const size_t *langs, size_t m, sb
                 bool *in = sbi_calloc(r->ds->n, sizeof *in);
                 if (!in) return sbi_fail(err, SB_ERR_NOMEM, "out of memory");
                 for (i = 0; i < m; i++) in[langs[i]] = true;
-                max = tree_diameter(s->tree, in);
+                max = tree_diameter(r, s->tree, in);
                 free(in);
             } else if (s->kind == SBI_SRC_MATRIX) {
                 bool *in = sbi_calloc(r->ds->n, sizeof *in);
@@ -402,6 +422,9 @@ sb_status sbi_request_init(sbi_request *r, const sb_dataset *ds, const sb_params
     sbi_parse_double(sbi_param(p, SBI_POOL), strlen(sbi_param(p, SBI_POOL)), &r->pool);
     seed_text = sbi_param(p, SBI_SEED);
     if (!sbi_parse_u64(seed_text, strlen(seed_text), &r->seed)) r->seed = sbi_fnv1a(seed_text, strlen(seed_text));
+    r->between = strcmp(sbi_param(p, SBI_BETWEEN), "root") == 0 ? NAN : 0.0;
+    if (!isnan(r->between))
+        sbi_parse_double(sbi_param(p, SBI_BETWEEN), strlen(sbi_param(p, SBI_BETWEEN)), &r->between);
     r->scaling = strcmp(sbi_param(p, SBI_SCALING), "quantile") == 0 ? SBI_SCALE_QUANTILE
                  : strcmp(sbi_param(p, SBI_SCALING), "zscore") == 0 ? SBI_SCALE_ZSCORE
                                                                       : SBI_SCALE_MAX;

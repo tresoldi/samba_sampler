@@ -182,6 +182,46 @@ int main(void) {
             sb_result_free(r);
         }
     }
+    /* greedy PD in a forest (between): optimal against the evaluated PD of every subset */
+    {
+        const char *betweens[] = {"between=0", "between=0.3", "between=2"};
+        size_t b, k;
+        for (b = 0; b < 3; b++) {
+            for (k = 1; k <= 5; k++) {
+                char kk[16];
+                const char *kv[] = {"strategy=greedy-pd", kk, "seed=3", betweens[b], NULL};
+                const char *ev[] = {betweens[b], NULL};
+                sb_params *pe = params(ev);
+                double best = -1.0, got = -2.0;
+                unsigned mask;
+                snprintf(kk, sizeof kk, "k=%zu", k);
+                r = draw(ds, kv, &st);
+                CHECK(st == SB_OK);
+                for (mask = 0; mask < (1u << 13); mask++) {
+                    size_t m[13], n = 0, i;
+                    sb_report *rep = NULL;
+                    for (i = 0; i < 13; i++)
+                        if (mask & (1u << i)) m[n++] = i;
+                    if (n != k) continue;
+                    if (sb_evaluate(ds, pe, m, n, &rep, NULL) == SB_OK) {
+                        double v = sb_report_value(rep, 9); /* pd */
+                        if (v > best) best = v;
+                    }
+                    sb_report_free(rep);
+                }
+                if (r) {
+                    sb_report *rep = NULL;
+                    if (sb_evaluate(ds, pe, sb_result_members(r, 0), k, &rep, NULL) == SB_OK)
+                        got = sb_report_value(rep, 9);
+                    CHECK(rep && strcmp(sb_report_key(rep, 9), "pd") == 0);
+                    sb_report_free(rep);
+                }
+                CHECK(fabs(got - best) < 1e-12);
+                sb_result_free(r);
+                sb_params_free(pe);
+            }
+        }
+    }
     /* max-min dispersion: the farthest from those chosen, each step */
     {
         const char *kv[] = {"strategy=maxmin", "k=4", "distance=tree", "samples=10", NULL};

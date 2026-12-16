@@ -21,6 +21,7 @@ same bundle gives the same samples on every platform.
 | `family` | `family` | the column of families |
 | `macroarea` | `macroarea` | the column of macroareas, for the measures |
 | `tree` | `glottolog-asjp` | the tree for `greedy-pd`, the `tree` distance and the phylogenetic measures |
+| `between` | `root` | how languages of different families relate on a tree: `root` (the common root of the tree) or a number f ≥ 0 (a forest: see [strategies](../method/strategies.md#the-trees)) |
 | `distance` | `tree` | comma-separated sources with optional weights: `tree`, `tree:<name>`, `geo`, `matrix:<name>`, as `tree*2,geo` |
 | `scaling` | `max` | how each source is put on a common scale before weighting: `max`, `quantile`, `zscore` |
 | `candidates` | `1000` | `samba`: the number of random samples compared |

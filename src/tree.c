@@ -290,6 +290,9 @@ sb_status sbi_tree_parse(sbi_tree *t, const sb_dataset *ds, const char *text, si
         t->depth[i] = t->depth[t->parent[i]] + t->length[i];
         t->level[i] = t->level[t->parent[i]] + 1;
     }
+    t->max_depth = 0.0;
+    for (i = 0; i < t->nodes; i++)
+        if (t->language[i] >= 0 && t->depth[i] > t->max_depth) t->max_depth = t->depth[i];
     st = build_lca(t, err);
     goto done;
 nomem:

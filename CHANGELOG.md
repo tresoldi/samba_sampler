@@ -15,6 +15,8 @@ is superseded; its API is not kept (see docs/guide/migration.md).
 - Measures: coverage of genera, families and macroareas, duplicates, PD, MPD,
   MNTD, geographic spread, distance score, and percentiles against random
   samples under the same conditions.
+- Families on a tree meet at a common root, or form a forest with a chosen
+  distance between them (`between`).
 - Distances: patristic on any model's tree, great-circle, user matrices;
   scaling by maximum, quantile or z-score.
 - A versioned bundle built from glottogenera 1.5.0: 7,674 languages, the

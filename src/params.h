@@ -19,6 +19,7 @@ typedef enum sbi_key {
     SBI_FAMILY,
     SBI_MACROAREA,
     SBI_TREE,
+    SBI_BETWEEN,
     SBI_DISTANCE,
     SBI_SCALING,
     SBI_CANDIDATES,

@@ -1,9 +1,10 @@
 #include "params.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
-typedef enum kind { TEXT, COUNT, SEED, FRACTION, CHOICE } kind;
+typedef enum kind { TEXT, COUNT, SEED, FRACTION, CHOICE, BETWEEN } kind;
 
 typedef struct spec {
     const char *name;
@@ -28,6 +29,7 @@ static const spec SPECS[SBI_NKEYS] = {
     {"family", "family", TEXT, NULL},
     {"macroarea", "macroarea", TEXT, NULL},
     {"tree", "", TEXT, NULL},
+    {"between", "root", BETWEEN, NULL},
     {"distance", "tree", TEXT, NULL},
     {"scaling", "max", CHOICE, "|max|quantile|zscore|"},
     {"candidates", "1000", COUNT, NULL},
@@ -86,6 +88,13 @@ sb_status sb_params_set(sb_params *p, const char *key, const char *value, sb_err
         if (!*value || !has_choice(SPECS[k].choices, value))
             return sbi_fail(err, SB_ERR_PARSE, "%s cannot be %s", key, value);
         break;
+    case BETWEEN: {
+        double v;
+        if (strcmp(value, "root") != 0 &&
+            (!sbi_parse_double(value, strlen(value), &v) || !(v >= 0.0) || v == HUGE_VAL))
+            return sbi_fail(err, SB_ERR_PARSE, "between must be root or a number >= 0, not %s", value);
+        break;
+    }
     case SEED:
         if (!*value) return sbi_fail(err, SB_ERR_PARSE, "the seed is empty");
         break;

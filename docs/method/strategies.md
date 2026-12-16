@@ -43,3 +43,14 @@ Nodes that join Glottolog families are dropped, and the families meet at a
 common root 5% above the largest height. Families missing from a model's
 tree enter through Glottolog with no measured values: their languages are at
 distance 0 from one another and at the root height from every other family.
+
+With the common root (`between=root`, the default) a language from a family
+not yet in the sample always adds the most phylogenetic diversity, so
+`greedy-pd` and `maxmin` on a tree take one language per family before a
+second from any family. `between=f` treats the families as a forest instead:
+languages of different families are f × 2H apart (H, the height of the
+deepest language), and a family's crown branch counts f × H towards PD
+instead of its length to the root. With f = 0 only diversity within families
+counts; as f grows, new families are preferred again. On the release tree,
+greedy PD with k = 100 covers 100 families with the common root, 98 with
+f = 0.2 and 9 with f = 0.

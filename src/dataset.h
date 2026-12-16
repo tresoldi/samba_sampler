@@ -17,6 +17,7 @@ typedef struct sbi_tree {
     long *parent;      /* -1 for the root */
     double *length;    /* branch length to the parent; 0 for the root */
     double *depth;     /* distance from the root */
+    double max_depth;  /* the deepest tip: the root height of an ultrametric tree */
     long *language;    /* dataset index of a tip, or -1 */
     long *tip_of;      /* per dataset language: its node, or -1 when absent */
     size_t *level;     /* number of edges from the root */

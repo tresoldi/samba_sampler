@@ -72,6 +72,18 @@ def test_every_strategy_respects_filters_and_caps(world, strategy):
     assert max(counts.values()) <= 3
 
 
+def test_between_families(world):
+    root = world.evaluate(world.sample("greedy-pd", k=60, seed=1).ids)
+    forest = world.sample("greedy-pd", k=60, seed=1, between=0)
+    assert root["families"] == 60
+    assert world.evaluate(forest.ids)["families"] < 30
+    assert "between=0" in forest.recipe
+    e = world.evaluate(forest.ids, between=0)
+    assert e["pd"] >= world.evaluate(world.sample("genus", k=60, seed=1).ids, between=0)["pd"]
+    with pytest.raises(samba.SambaError):
+        world.sample("greedy-pd", k=5, between=-1)
+
+
 def test_several_samples(world):
     r = world.sample("random", k=10, samples=5, seed=9)
     assert len(r) == 5 and all(len(s) == 10 for s in r)

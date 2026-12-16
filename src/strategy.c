@@ -164,8 +164,16 @@ static sb_status greedy_pd(const sbi_request *r, sbi_rng *rng, size_t *out, size
             double gain;
             if (taken[i] || !caps_allow(&c, lang)) continue;
             u = (size_t)t->tip_of[lang];
-            while (!marked[u]) u = (size_t)t->parent[u];
-            gain = t->depth[t->tip_of[lang]] - t->depth[u];
+            if (isnan(r->between)) {
+                while (!marked[u]) u = (size_t)t->parent[u];
+                gain = t->depth[t->tip_of[lang]] - t->depth[u];
+            } else {
+                gain = 0.0;
+                while (!marked[u]) {
+                    gain += sbi_request_branch(r, t, u);
+                    u = (size_t)t->parent[u];
+                }
+            }
             if (gain > best) {
                 best = gain;
                 best_pos = i;
