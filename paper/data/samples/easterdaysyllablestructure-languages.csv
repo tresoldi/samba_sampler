@@ -1,0 +1,101 @@
+ID,Name,Macroarea,Latitude,Longitude,Glottocode,ISO639P3code,Source
+alc,Qawasqar,South America,-49.303195,-74.707536,qawa1238,alc,Aguilera2001;Clairis1977;Clairis1985;ViegasBarros1990
+als,Albanian (Tosk dialect),Eurasia,41.0,20.0,tosk1239,als,Bevington1974;Klippenstein2010;Newmark1957;NewmarkEtAl1982;Trommer2013
+aly,Alyawarra,Australia,-21.0427,136.835,alya1239,aly,Yallop1977
+amp,Alamblak,Papunesia,-4.66307,143.316,alam1246,amp,Bruce1984;EdmistonEdmiston2003
+aot,Atong,Eurasia,25.346508,90.658722,aton1241,aot,VanBreugel2008
+apn,Apinayé,South America,-6.10774,-47.6315,apin1244,apn,BurgessHam1968;Ham2009;CunhadeOliveira2005
+apu,Apurinã,South America,-8.21692,-66.7714,apur1254,apu,Facundes2000
+ayz,Maybrat,Papunesia,-1.3679,132.591,maib1239,ayz,Dol2007
+bak,Bashkir,Eurasia,53.5967,56.5594,bash1264,bak,BerksonEtAl2016;Poppe1964
+bbo,Southern Bobo Madaré,Africa,12.4182,-4.47538,nort2819,bbo,Morse1976;Sanou1978
+bcj,Bardi,Australia,-16.6274,122.906,bard1255,bcj,Bowern2012
+bcq,Bench,Africa,7.04682,35.7673,benc1235,bcq,Rapold2006
+bsk,Burushaski,Eurasia,36.2161,74.8236,buru1296,bsk,Anderson1997;Yoshioka2012
+cap,Chipaya,South America,-18.73951,-67.89633,chip1262,cap,CerronPalomino2006;Olson1967
+car,Carib,South America,5.83772,-56.8323,gali1262,car,Courtz2008;Hoff1968;Peasgood1972
+cav,Cavineña,South America,-13.3544,-66.6277,cavi1250,cav,Guillaume2008
+cho,Choctaw,North America,32.25,-88.5,choc1276,cho,Broadwell2006
+coc,Cocopa,North America,32.376,-114.848,coco1261,coc,Bendixen1980;Crawford1966
+cod,Cocama-Cocamilla,South America,-4.5,-74.0,coca1259,cod,VallejosYopan2010
+cub,Cubeo,South America,1.32382,-70.1939,cube1242,cub,Chacon2012;MorseMaxwell1999
+dow,Doyayo,Africa,8.68604,13.0768,doya1240,dow,WieringWiering1994
+dru,Rukai (Budai dialect),Papunesia,22.7738,120.844,buda1252,dru,Chen2006
+dry,Darai,Eurasia,27.8623,84.1357,dara1250,dry,Dhakal2012;KotapishKotapish1973;Paudyal2003
+dyo,Jola-Fonyi,Africa,12.75752,-15.7354766667,jola1263,dyo,Lavergne1979;Sapir1965
+eus,Basque (Central dialect),Eurasia,43.2787,-1.31622,basq1248,eus,Hualde2003;SaltarelliEtAl1988
+ewe,Ewe,Africa,6.46061,0.814975,ewee1241,ewe,Ameka1991;Duthie1996;Jalloh2005;Stahlke1971
+fvr,Fur,Africa,12.0455,23.6401,furr1244,fvr,Jakobi1990;KutschLojengaWaag2004;Noel2008
+grj,Southern Grebo,Africa,4.47607,-7.56872,sout2826,grj,Innes1966;Innes1981;Newman1986
+hts,Hadza,Africa,-3.83115,35.0458,hadz1240,hts,Sands2013;SandsEtAl1996;TuckerWoodburn1977
+huu,Murui Huitoto,South America,-1.13669,-73.8331,muru1274,huu,Wojtylak2017
+iii,Sichuan Yi,Eurasia,28.1947,102.121,sich1238,iii,Gerner2013;Maoji1997;Merrifield2012
+itl,Itelmen,Eurasia,56.046173,156.30704,itel1242,itl,Bobaljik2006;GeorgVolodin1999;Volodin1976;VolodinZhukova1968
+kal,Kalaallisut,North America,69.3761,-52.864,kala1399,kal,Fortescue1984;Hagerup2011;Jacobsen2000
+kat,Georgian,Eurasia,41.850397,43.78613,nucl1302,kat,Aronson1990;Aronson1991;Butskhrikidze2002;Chitoran1998;Hewitt1995;JunEtAl2006;ShostedChikovani2006;SkopeteasFery2010;Vicenek2010;Vogt1958
+kbc,Kadiwéu,South America,-19.7222,-57.582,kadi1248,kbc,Braggio1981;Sandalo1997
+kbd,Kabardian,Eurasia,43.5082,43.3918,kaba1278,kbd,Applebaum2013;Colarusso2006;GordonApplebaum2010;Kuipers1960;Matasovic2010
+kbh,Camsá,South America,1.14537,-76.8931,cams1241,kbh,Fabre2002;Howard1967;Howard1972;JuajibioyChindoy1962;MonguiSanchez1981
+kbk,Grass Koiari,Papunesia,-9.51218,147.437,gras1249,kbk,Dutton1996
+kca,Eastern Khanty,Eurasia,62.4308,66.1218,khan1273,kca,Filchenko2007
+ket,Ket,Eurasia,63.7551,87.5466,kett1243,ket,Georg2007;Vajda2000
+kew,East Kewa,Papunesia,-6.32097,143.73,west2599,kew,Franklin1971;FranklinFranklin1962;FranklinFranklin1978
+khc,Tukang Besi North,Papunesia,-5.30994,123.578,tuka1248,khc,Donohue1999
+khr,Kharia,Eurasia,22.3571,84.3922,khar1287,khr,Peterson2011
+kjn,Kunjen (Oykangand dialect),Australia,-16.6807,143.53,oyka1239,kjn,Dixon1970;Sommer1969;Sommer1981
+kms,Kamasau,Papunesia,-3.8503,143.842,kama1367,kms,SandersSanders1980
+knc,Kanuri,Africa,11.8,13.13,cent2050,knc,Cyffer1998;Hutchison1981
+kpm,Koho (Sre dialect),Eurasia,11.6444,108.057,sree1244,kpm,LadefogedMaddieson1996;Manley1972;Olsen2014
+ktb,Kambaata,Africa,7.37582,37.9088,kamb1316,ktb,Treis2008
+kyh,Karok,North America,41.8228,-123.315,karo1304,kyh,DeAnguloFreeland1931;Bright1957;Sandy2014
+lao,Lao,Eurasia,19.0,102.46,laoo1244,lao,Enfield2004;Enfield2007;Erickson2001;MorevEtAl1979
+lep,Lepcha,Eurasia,27.0869,88.5726,lepc1244,lep,Plaisier2007;Sprigg1966
+lez,Lezgian,Eurasia,41.5157,47.8951,lezg1247,lez,ChitoranBabaliyeva2007;Haspelmath1993;Kodzasov1990;Yu2004
+lkt,Lakota,North America,46.3699,-103.95,lako1247,lkt,Ingham2003;LakotaLanguageConsortium2008;Mirzayan2010;RoodTaylor1996
+lpa,Lelepa,Papunesia,-17.6042,168.202,lele1267,lpa,Lacrampe2014
+lun,Lunda,Africa,-11.1793,23.8662,lund1266,lun,Kawasha2003
+mcr,Menya,Papunesia,-7.17425,146.071,meny1245,mcr,Whitehead1992;Whitehead2004
+mdx,Dizin (Central dialect),Africa,6.1405,35.5763,dizi1235,mdx,Allan1976;Beachy2005;Breeze1988
+mhi,Ma’di,Africa,3.62499,31.8471,madi1260,mhi,BlackingsFabb2003
+mio,Pinotepa Mixtec,North America,16.3043,-97.9966,pino1237,mio,Bradley1970;Costello2014
+mjg,Tu,Eurasia,36.8177,102.117,tuuu1240,mjg,Slater2003
+mji,Kim Mun (Vietnam dialect),Eurasia,22.9856,105.024,kimm1245,mji,Clark2008
+moh,Mohawk,North America,43.72,-74.66836,moha1258,moh,Bonvillain1973;Michelson1981;Michelson1988
+mpc,Mangarrayi,Australia,-14.8,138.5,mang1381,mpc,Merlan1989
+mpi,Mpade (Makari dialect),Africa,12.4609,14.5833,maka1322,mpi,Allison2012;Mahamat2005
+mri,Maori,Papunesia,-38.2881,176.541,maor1246,mri,Bauer1999
+nir,Nimboran,Papunesia,-2.5803,140.179,nucl1633,nir,Anceaux1965;May1997;MayMay1981
+niv,Nivkh (West Sakhalin dialect),Eurasia,52.59,140.681,gily1242,niv,Gruzdeva1998;Kreinovich1979;Shiraishi2006
+nsm,Sumi Naga,Eurasia,25.9996,94.4235,sumi1235,nsm,Sreedhar1980;Teo2009;Teo2012
+nuk,Nuu-chah-nulth,North America,49.67,-126.67,nuuc1236,nuk,CarlsonEtAl2001;Davidson2002;Kim2003;Rose1981;Stonham1999
+ood,Tohono O’odham,North America,31.7973,-111.995,toho1245,ood,DoloresMathiot1991;Fitzgerald1994;Hale1959;HillZepeda1992;Saxton1963;Saxton1982
+opm,Oksapmin,Papunesia,-5.20797,142.177,oksa1245,opm,Loughnane2009
+pac,Pacoh,Eurasia,16.3353,107.094,paco1243,pac,Alves2000;Alves2006;Watson1980
+pay,Pech,North America,15.8033,-85.558,pech1241,pay,Holt1986;Holt1999
+pib,Yine,South America,-11.1086,-73.3087,yine1238,pib,Hanson2010;Lin1993;Lin1997;Matteson1965;Parker1989;UrquiaSebastianMarlett2008
+pol,Polish,Eurasia,51.8439,18.6255,poli1260,pol,Bargieowna1950;Gussmann2007;Jassem2003;Newlinukowicz2012;Nowak2006;Rocawski1976;Rubach1974;Zydorowicz2010
+pqm,Passamaquoddy-Maliseet,North America,45.494475,-67.40805,male1292,pqm,Leavitt1996;LeSourd1993;Sherwood1986
+pwn,Paiwan (Saichia dialect),Papunesia,22.3271,120.806,paiw1248,pwn,Chang2006
+qvi,Imbabura Highland Quichua,South America,0.31776,-78.3729,imba1240,qvi,Carpenter1982;Cole1982;Jake1983
+roo,Rotokas,Papunesia,-5.94339,155.154,roto1249,roo,FirchowFirchow1969;FirchowEtAl1973;Robinson2006;Robinson2011
+scs,North Slavey (Hare dialect),North America,63.2671,-123.641,nort2942,scs,Rice1989;Rice2005
+sea,Semai,Eurasia,4.13257,101.477,sema1266,sea,Dentan2003;Diffloth1976a;Diffloth1976b;Philips2007;Sloan1988
+shi,Tashlhiyt,Africa,29.7854,-7.77879,tach1250,shi,Coleman2001;DellElmedlaoui2002;GordonNafi2012;PuechLouali1999;Ridouane2002;Ridouane2007;Ridouane2008;Ridouane2014;RoettgerEtAl2015
+spl,Selepet,Papunesia,-6.03532,147.234,sele1250,spl,McElhanon1970
+svs,Savosavo,Papunesia,-9.12853,159.814,savo1255,svs,Wegener2008
+sxr,Saaroa,Papunesia,23.2632,120.711,saar1237,sxr,Pan2012
+tbi,Gaam,Africa,11.4674,33.9797,gaam1241,tbi,Bender1983;Crewe1975;Stirtz2011
+teh,Tehuelche,South America,-47.5796,-68.3235,tehu1242,teh,FernandezGaray1998;FernandezGarayHernandez2006
+tel,Telugu,Eurasia,16.4529,78.7024,telu1262,tel,BhaskararaoRay2017;Kelley1963;KosticEtAl1977;Krishnamurti1998;Sailaja1999
+thp,Thompson,North America,50.1668,-120.193,thom1243,thp,Koch2008;ThompsonThompson1992;ThompsonThompson1996;ThompsonEtAl1996
+tow,Towa,North America,35.5994,-106.766,jeme1245,tow,Bell1993;Yumitani1998
+tzh,Tzeltal (Aguacatenango dialect),North America,16.6384,-92.2786,tzel1254,tzh,Kaufman1971;Polian2006;Smith2007
+ung,Ngarinyin,Australia,-16.4006,126.433,ngar1284,ung,CoateOates1970;Rumsey1978
+ura,Urarina,South America,-4.44006,-75.4211,urar1246,ura,Olawsky2006
+ute,Ute,North America,40.0965,-110.305,utes1238,ute,Givon2011;Givon2013;Harms1966;Oberly2013
+wba,Warao,South America,7.50851,-59.3528,wara1303,wba,Arinterol2000;Osborn1966;RomeroFigeroa1997
+wmd,Mamaindê,South America,-12.986439,-60.101072,mama1278,wmd,Eberhard2009
+wut,Wutung,Papunesia,-2.64636,141.104,wutu1244,wut,Marmion2010
+yak,Yakima Sahaptin,North America,46.2655,-120.756,yaki1237,yak,HargusBeavert2002;HargusBeavert2005;HargusBeavert2006;Jansen2010;Minthorn2005;RigsbyRude1996;Rude2009;RudeReservation2014
+yor,Yoruba,Africa,7.15345,3.67225,yoru1245,yor,Bamgbose1966;Rowlands1969;Seidl2000;Siertsema1959
+yue,Cantonese,Eurasia,23.0,113.0,yuec1235,yue,BauerBenedict1997;MatthewsYip1994

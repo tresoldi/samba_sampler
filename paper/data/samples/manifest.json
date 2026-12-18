@@ -1,0 +1,72 @@
+{
+  "nicholsdiversity": {
+    "url": "https://raw.githubusercontent.com/cldf-datasets/nicholsdiversity/master/cldf/languages.csv",
+    "sha256": "0ca4a6cf8adcff29f04b4af09d9e08eb56ec8a4e603ede7c698e254324256a45",
+    "bytes": 11375
+  },
+  "haspelmathindefpro": {
+    "url": "https://raw.githubusercontent.com/cldf-datasets/haspelmathindefpro/master/cldf/languages.csv",
+    "sha256": "4570d21b7a1210433180ce65db0cbc5e160c3b0fe8c8e129101f81f861a3852c",
+    "bytes": 4419
+  },
+  "sinnemakizeromarking": {
+    "url": "https://raw.githubusercontent.com/cldf-datasets/sinnemakizeromarking/master/cldf/languages.csv",
+    "sha256": "92943c3e98f76b12c8259badcae36b85bb0d9b6181fd4ce43edc0755e4973165",
+    "bytes": 150019
+  },
+  "dryerorder": {
+    "url": "https://raw.githubusercontent.com/cldf-datasets/dryerorder/master/cldf/languages.csv",
+    "sha256": "97c83b575a1e48805a21b854dc87c922cded10084d41bd46f8560ba38a3af5d7",
+    "bytes": 81987
+  },
+  "easterdaysyllablestructure": {
+    "url": "https://raw.githubusercontent.com/cldf-datasets/easterdaysyllablestructure/master/cldf/languages.csv",
+    "sha256": "78904102e65c323fff1accf7c25d4f9aa4999ae3dac61bceb2c3b42c8403bb38",
+    "bytes": 9030
+  },
+  "veselinovanegex": {
+    "url": "https://raw.githubusercontent.com/cldf-datasets/veselinovanegex/main/cldf/languages.csv",
+    "sha256": "564581547ca7ae3557e40d649227c246a267b5d07230ae1d93aa3544ec669443",
+    "bytes": 10618
+  },
+  "serzantjanicantipassives": {
+    "url": "https://raw.githubusercontent.com/cldf-datasets/serzantjanicantipassives/main/cldf/languages.csv",
+    "sha256": "897c98465b42eba7d5009512a1e13d90f7f1af5a9142be41af80fde9328f36b0",
+    "bytes": 3187
+  },
+  "inglesemiddlevoice": {
+    "url": "https://raw.githubusercontent.com/cldf-datasets/inglesemiddlevoice/master/cldf/languages.csv",
+    "sha256": "992f2b9c43603c98568bdca986999488385ef73587d0e6c35ae745c88cfb8dc9",
+    "bytes": 7287
+  },
+  "TeDDi_sample": {
+    "url": "https://raw.githubusercontent.com/cldf-datasets/TeDDi_sample/main/cldf/languages.csv",
+    "sha256": "7383d4cabf400e02dd62c7b1d4742e2a5b21c4f403067de614e1fa09133574ea",
+    "bytes": 17578
+  },
+  "jacquesestimative": {
+    "url": "https://raw.githubusercontent.com/cldf-datasets/jacquesestimative/master/cldf/languages.csv",
+    "sha256": "e0426dc6c4eb6bf1501e7e3423c0d3b54d8d1bc39cbb9c56d428248aedfcb005",
+    "bytes": 4407
+  },
+  "tangclassifiers": {
+    "url": "https://raw.githubusercontent.com/cldf-datasets/tangclassifiers/master/cldf/languages.csv",
+    "sha256": "75256108dc621cc8ca4ed989f9dc37b5f82213db6f25e69c23489661df09cd95",
+    "bytes": 27049
+  },
+  "doreco": {
+    "url": "https://raw.githubusercontent.com/cldf-datasets/doreco/main/cldf/languages.csv",
+    "sha256": "34113e092b2f79b6d5bccda092f1ab32ff5e2fdb230c409360bdae2813e2d69d",
+    "bytes": 3741
+  },
+  "levshinadifferentialmarking": {
+    "url": "https://raw.githubusercontent.com/cldf-datasets/levshinadifferentialmarking/main/cldf/languages.csv",
+    "sha256": "ec510ed53c8f66f70ebbc39c9c4571af495f1b81406faf77cac5820b80eb1824",
+    "bytes": 1447
+  },
+  "lapsyd": {
+    "url": "https://raw.githubusercontent.com/cldf-datasets/lapsyd/master/cldf/languages.csv",
+    "sha256": "bade481777cc85913ce591759fd90a416c055512e7acf82c149c4719d662f881",
+    "bytes": 51286
+  }
+}
