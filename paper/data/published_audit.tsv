@@ -1,17 +1,17 @@
-key	label	kind	raw_n	mapped_n	genera	families	macroareas	genus_pct	family_pct	pd	pd_pct	pd_bouckaert	pd_bouckaert_pct	geo_mean_km	geo_mean_pct	geo_mntd_km	geo_mntd_pct	gm_families	dv_families
-wals_100	WALS 100 (Dryer & Haspelmath 2013)	canonical	100	94	89	67	6	1	1	96.0105	1	1062.32	1	9444.27	0.97137	860.379	1	84	94
-wals_200	WALS 200 (Dryer & Haspelmath 2013)	canonical	200	191	175	108	6	1	1	189.468	1	1913.41	1	9517.22	1	520.507	1	164	191
-nichols_1992	Nichols (1992)	canonical	174	165	162	124	6	1	1	170.598	1	1917.16	1	9187.37	0.896266	395.247	0.529046	141	165
-haspelmath_1997	Haspelmath (1997)	canonical	40	38	21	13	3	0	0.008	31.5755	0	254.618	0	4104.73	0	815.744	0.256566	36	38
-sinnemaki_2010	Sinnemäki (2010)	canonical	895	857	559	285	6	1	1	734.83	1	5728.12	1	9583.03	1	171.518	0.970899	421	421
-dryer_2018	Dryer (2018)	canonical	1077	1050	528	200	6	1	1	836.902	1	5260.44	1	9045.53	0.882507	161.026	1	421	421
-lapsyd	LAPSyD (Maddieson et al. 2013)	canonical	584	577	389	190	6	1	1	510.064	1	3960.82	1	9611.05	1	251.937	1	380	421
-easterday_2019	Easterday (2019)	recent	100	95	94	74	6	1	1	98.3081	1	1150.14	1	9591.45	0.995902	665.408	0.987705	84	95
-tang_her_2019	Tang & Her (2019)	recent	400	384	266	147	6	1	1	341.955	1	2842.2	1	9445.62	1	295.295	1	291	384
-levshina_2021	Levshina (2021)	recent	27	25	25	20	6	0.899	0.99	25.9364	0.994	299.005	0.99	9081.35	0.558233	1172.22	0.473896	25	25
-serzant_janic_2021	Seržant & Janic (2021)	recent	37	36	25	18	6	0	0.418	32.8807	0.002	301.603	0.02	9251.08	0.682093	782.79	0.148893	36	36
-veselinova_2022	Veselinova (2022)	recent	241	235	121	69	6	0	0.793	185.027	0	1414.97	0	9410.12	0.995643	451.132	1	200	235
-teddi_2022	TeDDi Sample (Moran et al. 2022)	recent	100	100	95	70	6	1	1	102.153	1	1121.01	1	9494.29	0.995885	840.424	1	87	100
-doreco_2022	DoReCo (Seifart et al. 2022)	recent	47	41	37	25	6	0.507	0.942	40.5747	0.66	421.279	0.878	9301.88	0.787755	871.928	0.5	39	41
-inglese_2023	Inglese (2023)	recent	129	117	97	66	6	0.9	1	115.138	1	1137.42	1	9404.15	0.97955	550.513	0.940695	103	117
-jacques_2023	Jacques (2023)	recent	48	48	33	27	5	0	0.92	43.879	0.004	419.257	0.166	8131.67	0.0324544	779.095	0.454361	44	48
+key	label	goal	raw_n	mapped_n	in_doc_n	genera	families	world_genus_pct	world_family_pct	world_pdb_pct	world_mntd_km	world_mntd_pct	doc_genus_pct	doc_family_pct	doc_pdb_pct	doc_mntd_pct	gm_doc_fams_mean	gm_doc_fams_sd	dv_doc_fams_mean	dv_doc_fams_sd
+wals_100	WALS 100 (Dryer & Haspelmath 2013)	global_sample	100	94	94	89	67	1	1	1	860.379	1	1	1	1	1	82.45	0.998683	94	0
+wals_200	WALS 200 (Dryer & Haspelmath 2013)	global_sample	200	191	191	175	108	1	1	1	520.507	1	1	1	1	1	161.95	1.23438	191	0
+nichols_1992	Nichols (1992)	global_sample	174	165	163	162	124	1	1	1	395.247	0.529046	1	1	1	0.484	140.35	1.26803	165	0
+sinnemaki_2010	Sinnemäki (2010)	global_sample	895	857	845	559	285	1	1	1	171.518	0.970899	1	1	1	0.898	363	0	363	0
+dryer_2018	Dryer (2018)	global_sample	1077	1050	1027	528	200	1	1	1	161.026	1	1	1	1	0.998	363	0	363	0
+easterday_2019	Easterday (2019)	global_sample	100	95	94	94	74	1	1	1	665.408	0.987705	1	1	1	0.982	82.35	1.13671	95	0
+tang_her_2019	Tang & Her (2019)	global_sample	400	384	384	266	147	1	1	1	295.295	1	1	1	1	1	286.25	0.850696	363	0
+inglese_2023	Inglese (2023)	global_sample	129	117	115	97	66	0.9	1	1	550.513	0.940695	0.838	1	1	0.938	101.3	0.978721	117	0
+haspelmath_1997	Haspelmath (1997, 40-lang in-depth)	targeted_diachronic	40	38	38	21	13	0	0.008	0	815.744	0.256566	0	0.001	0	0.188	36.8	0.410391	38	0
+levshina_2021	Levshina (2021)	targeted_diachronic	27	25	25	25	20	0.899	0.99	0.99	1172.22	0.473896	0.896	0.984	0.976	0.432	24.8	0.523148	25	0
+serzant_janic_2021	Seržant & Janic (2021)	targeted_diachronic	37	36	36	25	18	0	0.418	0.02	782.79	0.148893	0	0.268	0.022	0.108	34.85	0.366348	36	0
+veselinova_2022	Veselinova (2022, within-family)	targeted_diachronic	241	235	233	121	69	0	0.793	0	451.132	1	0	0.469	0	1	195.6	1.31389	235	0
+jacques_2023	Jacques (2023)	targeted_diachronic	48	48	48	33	27	0	0.92	0.166	779.095	0.454361	0	0.86	0.118	0.46	44.6	0.598243	48	0
+lapsyd	LAPSyD (Maddieson et al. 2013)	corpus_database	584	577	570	389	190	1	1	1	251.937	1	1	1	1	1	351.05	0.223607	363	0
+teddi_2022	TeDDi Sample (Moran et al. 2022)	corpus_database	100	100	99	95	70	1	1	1	840.424	1	1	1	1	1	87.3	1.26074	100	0
+doreco_2022	DoReCo (Seifart et al. 2022)	corpus_database	47	41	34	37	25	0.507	0.942	0.878	871.928	0.5	0.452	0.9	0.838	0.444	38.7	0.732695	41	0

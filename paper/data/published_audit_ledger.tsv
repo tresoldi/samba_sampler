@@ -1,0 +1,17 @@
+key	label	raw_rows	missing_glottocode	duplicate_glottocode	unmapped_to_glottolog53	mapped_n	in_documented_union
+wals_100	WALS 100 (Dryer & Haspelmath 2013)	100	1	0	5	94	94
+wals_200	WALS 200 (Dryer & Haspelmath 2013)	200	1	0	8	191	191
+nichols_1992	Nichols (1992)	174	0	0	9	165	163
+sinnemaki_2010	Sinnemäki (2010)	895	0	3	35	857	845
+dryer_2018	Dryer (2018)	1077	0	5	22	1050	1027
+easterday_2019	Easterday (2019)	100	0	0	5	95	94
+tang_her_2019	Tang & Her (2019)	400	4	2	10	384	384
+inglese_2023	Inglese (2023)	129	0	0	12	117	115
+haspelmath_1997	Haspelmath (1997, 40-lang in-depth)	40	0	0	2	38	38
+levshina_2021	Levshina (2021)	27	0	0	2	25	25
+serzant_janic_2021	Seržant & Janic (2021)	37	0	0	1	36	36
+veselinova_2022	Veselinova (2022, within-family)	241	0	0	6	235	233
+jacques_2023	Jacques (2023)	48	0	0	0	48	48
+lapsyd	LAPSyD (Maddieson et al. 2013)	584	0	0	7	577	570
+teddi_2022	TeDDi Sample (Moran et al. 2022)	100	0	0	0	100	99
+doreco_2022	DoReCo (Seifart et al. 2022)	47	0	0	6	41	34

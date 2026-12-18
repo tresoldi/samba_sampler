@@ -1,0 +1,6 @@
+design	estimator	mean_abs_bias_lang	mean_sd	mean_rmse_lang	mean_mae_lang
+random	unweighted	0.004901	0.043528	0.043952	0.035249
+genus	unweighted	0.027734	0.044369	0.054969	0.044987
+genus	hajek_ht	0.012575	0.086411	0.087828	0.070002
+family	unweighted	0.057529	0.039999	0.074588	0.066197
+family	hajek_ht	0.025755	0.171389	0.174282	0.139562

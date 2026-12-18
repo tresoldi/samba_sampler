@@ -263,12 +263,12 @@ def fig3_published_audit() -> None:
     }
 
     for r in rows:
-        x = float(r["geo_mntd_pct"])
-        y = float(r["pd_bouckaert_pct"])
+        x = float(r["doc_mntd_pct"])
+        y = float(r["doc_pdb_pct"])
         n = int(r["mapped_n"])
-        kind = r["kind"]
-        col = "#0072B2" if kind == "canonical" else "#D55E00"
-        mk = "o" if kind == "canonical" else "D"
+        goal = r["goal"]
+        col = {"global_sample": "#0072B2", "targeted_diachronic": "#D55E00", "corpus_database": "#009E73"}[goal]
+        mk = {"global_sample": "o", "targeted_diachronic": "D", "corpus_database": "s"}[goal]
         sz = 25 + 18 * math.log10(max(n, 10))
         ax.scatter(x, y, s=sz, c=col, marker=mk, alpha=0.88, edgecolors="white", linewidths=0.7, zorder=3)
         if r["key"] in offs:
@@ -276,12 +276,12 @@ def fig3_published_audit() -> None:
             ax.annotate(short[r["key"]], (x, y), xytext=(dx, dy), textcoords="offset points", fontsize=8.0, color="#222222")
 
     ax.annotate(
-        "Top-right cluster (x ≥ 0.94, y = 1.00):\n"
+        "Top-right cluster (x ≥ 0.90, y = 1.00):\n"
         "WALS 100 & 200, Dryer 2018, Sinnemäki 2010,\n"
         "LAPSyD, Easterday 2019, Tang & Her 2019,\n"
         "TeDDi 2022, Inglese 2023",
         (0.97, 1.00),
-        xytext=(0.56, 0.70),
+        xytext=(0.54, 0.68),
         textcoords="data",
         fontsize=7.6,
         color="#222222",
@@ -289,15 +289,16 @@ def fig3_published_audit() -> None:
         arrowprops=dict(arrowstyle="->", color="#666666", lw=0.8, connectionstyle="arc3,rad=-0.12"),
     )
 
-    ax.set_xlabel("Geographic MNTD percentile (vs. 500 random baselines)")
-    ax.set_ylabel("Dated phylogenetic diversity percentile (bouckaert2025)")
-    ax.set_title("Balance profile of 16 published typological samples")
+    ax.set_xlabel("Geographic MNTD percentile (documented union, 4,726 languages)")
+    ax.set_ylabel("Dated PD percentile (bouckaert2025, documented union)")
+    ax.set_title("Balance profile of 16 archived CLDF datasets by stated goal")
     ax.set_xlim(-0.04, 1.06)
     ax.set_ylim(-0.06, 1.08)
 
     handles = [
-        plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#0072B2", markersize=7, label="Canonical benchmark (7)"),
-        plt.Line2D([0], [0], marker="D", color="w", markerfacecolor="#D55E00", markersize=7, label="Recent study, 2019–2023 (9)"),
+        plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#0072B2", markersize=7, label="Global stratified sample (8)"),
+        plt.Line2D([0], [0], marker="D", color="w", markerfacecolor="#D55E00", markersize=7, label="Targeted / within-family (5)"),
+        plt.Line2D([0], [0], marker="s", color="w", markerfacecolor="#009E73", markersize=7, label="Corpus / database (3)"),
     ]
     ax.legend(handles=handles, loc="center left", frameon=True, facecolor="white", framealpha=0.9)
     fig.tight_layout()
@@ -312,35 +313,51 @@ def fig4_grambank_prevalence() -> None:
             if r["k"] == "100":
                 by_s[r["strategy"]] = r
 
-    fig, ax = plt.subplots(figsize=(8.0, 4.4))
+    ht = []
+    with open(DATA / "grambank_ht_comparison.tsv", encoding="utf-8") as f:
+        ht = list(csv.DictReader(f, delimiter="\t"))
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.4), gridspec_kw={"width_ratios": [1.35, 1.0]})
     y = np.arange(len(show))
     h = 0.25
-    ax.barh(y + h, [float(by_s[s]["mae_lang"]) for s in show], height=h, label="Language estimand", color="#0072B2")
-    ax.barh(y, [float(by_s[s]["mae_genus"]) for s in show], height=h, label="Genus-mean estimand", color="#009E73")
-    ax.barh(y - h, [float(by_s[s]["mae_family"]) for s in show], height=h, label="Family-mean estimand", color="#D55E00")
+    ax1.barh(y + h, [float(by_s[s]["mae_lang"]) for s in show], height=h, label="Language estimand", color="#0072B2")
+    ax1.barh(y, [float(by_s[s]["mae_genus"]) for s in show], height=h, label="Genus-mean estimand", color="#009E73")
+    ax1.barh(y - h, [float(by_s[s]["mae_family"]) for s in show], height=h, label="Family-mean estimand", color="#D55E00")
+    ax1.set_yticks(y)
+    ax1.set_yticklabels(show)
+    ax1.invert_yaxis()
+    ax1.set_xlabel("Mean Absolute Error (189 binary features, k = 100)")
+    ax1.set_title("A. Unweighted means across three estimands")
+    ax1.legend(frameon=False, loc="lower right")
 
-    ax.set_yticks(y)
-    ax.set_yticklabels(show)
-    ax.invert_yaxis()
-    ax.set_xlabel("Mean Absolute Error across 189 binary Grambank features (k = 100)")
-    ax.set_title("The estimand mirror: univariate prevalence error by target estimand")
-    ax.legend(frameon=False, loc="lower right")
+    # Right panel: Horvitz-Thompson bias vs SD/RMSE targeting theta_lang
+    ht_labels = [f"{r['design']}\n({r['estimator'].replace('hajek_ht', 'HT')})" for r in ht]
+    x2 = np.arange(len(ht))
+    w2 = 0.27
+    ax2.bar(x2 - w2, [float(r["mean_abs_bias_lang"]) for r in ht], width=w2, label="Mean |bias|", color="#0072B2")
+    ax2.bar(x2, [float(r["mean_sd"]) for r in ht], width=w2, label="Mean SD", color="#CC79A7")
+    ax2.bar(x2 + w2, [float(r["mean_rmse_lang"]) for r in ht], width=w2, label="Mean RMSE", color="#D55E00")
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels(ht_labels, fontsize=8.0)
+    ax2.set_ylabel("Error targeting language estimand (k = 100)")
+    ax2.set_title("B. Design vs. Horvitz–Thompson weighting")
+    ax2.legend(frameon=False, loc="upper left")
+
     fig.tight_layout()
     save(fig, "fig4_grambank_prevalence")
 
 
 def fig5_grambank_universals() -> None:
     pairs = [
-        ("OV_Postp", "OV ~ Postp"),
-        ("OV_Prep", "OV ~ Prep"),
+        ("VFinal_Postp", "VFinal ~ Postp"),
+        ("VFinal_Prep", "VFinal ~ Prep"),
         ("DemN_NumN", "DemN ~ NumN"),
-        ("OV_Case", "OV ~ Case"),
-        ("OV_GenN", "OV ~ GenN"),
-        ("Case_Erg", "Case ~ Erg"),
-        ("OV_RelN", "OV ~ RelN"),
-        ("OV_FinalNeg", "OV ~ FinalNeg"),
+        ("VFinal_Case", "VFinal ~ Case"),
+        ("VFinal_GenN", "VFinal ~ GenN"),
+        ("VFinal_RelN", "VFinal ~ RelN"),
         ("VInit_Prep", "VInit ~ Prep"),
-        ("OV_AdjN", "OV ~ AdjN (null)"),
+        ("VFinal_AdjN_strict", "VFinal ~ AdjN (strict)"),
+        ("VFinal_AdjN_pooled", "VFinal ~ AdjN (pooled)"),
     ]
     strats = ["random", "genus", "family", "gm", "dv", "perkins", "maxmin-geo", "samba-progressive"]
     s_labels = ["random", "genus", "family", "gm", "dv", "perkins", "maxmin-\ngeo", "samba-\nprog"]
@@ -349,7 +366,7 @@ def fig5_grambank_universals() -> None:
     with open(DATA / "grambank_correlations.tsv", encoding="utf-8") as f:
         for r in csv.DictReader(f, delimiter="\t"):
             if r["k"] == "100":
-                lookup[(r["pair"], r["strategy"])] = (float(r["phi_mean"]), float(r["sig_rate"]))
+                lookup[(r["pair"], r["strategy"])] = (float(r["phi_mean"]), float(r["chi2_sig_rate"]))
 
     mat = np.zeros((len(pairs), len(strats)))
     ann = [["" for _ in strats] for _ in pairs]
@@ -359,7 +376,7 @@ def fig5_grambank_universals() -> None:
             mat[i, j] = 100.0 * sig
             ann[i][j] = f"{100*sig:.0f}%\n({phi:+.2f})"
 
-    fig, ax = plt.subplots(figsize=(8.6, 5.4))
+    fig, ax = plt.subplots(figsize=(8.6, 5.1))
     im = ax.imshow(mat, cmap="YlGnBu", vmin=0, vmax=100, aspect="auto")
     ax.set_xticks(np.arange(len(strats)))
     ax.set_xticklabels(s_labels)
@@ -374,10 +391,61 @@ def fig5_grambank_universals() -> None:
             ax.text(j, i, ann[i][j], ha="center", va="center", fontsize=7.3, color=txt_col)
 
     cbar = fig.colorbar(im, ax=ax, fraction=0.032, pad=0.02)
-    cbar.set_label("Share of samples significant at p < 0.05 (%)")
-    ax.set_title("Significance rate and mean φ across sampling strategies (Grambank, k = 100, 50 seeds)")
+    cbar.set_label("Unadjusted χ² rejection rate at p < 0.05 (%)")
+    ax.set_title("Unadjusted rejection rate and mean φ across strategies (Grambank, k = 100, 50 seeds)")
     fig.tight_layout()
     save(fig, "fig5_grambank_universals")
+
+
+def fig6_simulation() -> None:
+    rmap = {}
+    with open(DATA / "simulation_results.tsv", encoding="utf-8") as f:
+        for r in csv.DictReader(f, delimiter="\t"):
+            rmap[(r["regime"], r["method"])] = r
+
+    order = [
+        ("full_unadjusted_chi2", "Full (n=2,387)"),
+        ("random", "random (k=100)"),
+        ("genus", "genus"),
+        ("family", "family"),
+        ("gm", "gm"),
+        ("dv", "dv"),
+        ("perkins", "perkins"),
+        ("grid", "grid"),
+        ("greedy-pd", "greedy-pd"),
+        ("maxmin-geo", "maxmin-geo"),
+        ("samba-progressive", "samba-prog"),
+    ]
+    y = np.arange(len(order))
+    h = 0.26
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.0, 4.7), sharey=True)
+    for ax, regime, title, ref_x in [
+        (ax1, "null_rho0", "A. True Type I error under independent null (ρ = 0)", 5.0),
+        (ax2, "corr_rho045", "B. Statistical power under correlated evolution (ρ = 0.45)", None),
+    ]:
+        chi = [100.0 * float(rmap[(regime, m)]["chi2_rej_rate"]) for m, _ in order]
+        dry = [100.0 * float(rmap[(regime, m)]["dryer_rej_rate"]) for m, _ in order]
+        gls = [100.0 * float(rmap[(regime, m)]["gls_rej_rate"]) if rmap[(regime, m)]["gls_rej_rate"] != "nan" else np.nan for m, _ in order]
+        ax.barh(y - h, chi, height=h, label="Unadjusted χ²", color="#D55E00", alpha=0.88)
+        ax.barh(y, dry, height=h, label="Dryer 6-area test (two-sided)", color="#009E73", alpha=0.88)
+        gls_y = [yi + h for yi, v in zip(y, gls) if not np.isnan(v)]
+        gls_v = [v for v in gls if not np.isnan(v)]
+        ax.barh(gls_y, gls_v, height=h, label="Phylogenetic-spatial GLS", color="#0072B2", alpha=0.92)
+        if ref_x is not None:
+            ax.axvline(ref_x, color="#333333", ls="--", lw=1.0, label="Nominal α = 5%")
+        ax.set_title(title)
+        ax.set_xlabel("Rejection rate at p < 0.05 (%, 100 simulated worlds)")
+
+    ax1.set_yticks(y)
+    ax1.set_yticklabels([lbl for _, lbl in order])
+    ax1.invert_yaxis()
+    ax1.set_xlim(0, 62)
+    ax2.set_xlim(0, 108)
+    handles, labels = ax1.get_legend_handles_labels()
+    fig.legend(handles, labels, frameon=False, loc="lower center", ncol=4, bbox_to_anchor=(0.5, 0.0))
+    fig.tight_layout(rect=(0.0, 0.08, 1.0, 1.0))
+    save(fig, "fig6_simulation")
 
 
 def main() -> int:
@@ -386,6 +454,7 @@ def main() -> int:
     fig3_published_audit()
     fig4_grambank_prevalence()
     fig5_grambank_universals()
+    fig6_simulation()
     return 0
 
 
