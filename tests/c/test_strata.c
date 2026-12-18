@@ -252,6 +252,55 @@ int main(void) {
         }
         sb_result_free(r);
     }
+    /* dv: flat family (DV 1.5) vs isolate (DV 1.0) and Eskimo-Aleut topology (Rijkhoff & Bakker 1998: Fig. 1) */
+    {
+        const char *tsv =
+            "id\tfamily\tgenus\tmacroarea\n"
+            "al1\tEA\tEA1\tNorth America\n"
+            "in1\tEA\tEA2\tNorth America\n"
+            "ak1\tEA\tEA3\tNorth America\n"
+            "si1\tEA\tEA3\tEurasia\n"
+            "ch1\tEA\tEA3\tEurasia\n"
+            "fl1\tFL\tFL1\tAfrica\n"
+            "fl2\tFL\tFL1\tAfrica\n"
+            "fl3\tFL\tFL1\tAfrica\n"
+            "iso1\tISO\tISO\tEurasia\n";
+        /* Eskimo-Aleut has 4 intermediate levels: (ALEUT, (INUIT, (ALASKAN, (SIRENIK, CHAPLINO-NAUKAN))));
+         * FL is flat (0 intermediate levels, 3 languages -> DV 1.5); ISO is an isolate (DV 1.0). */
+        const char *nwk =
+            "(((al1:1):1,((in1:1):1,((ak1:1):1,((si1:1):1,(ch1:1):1):1):1):1):1,(fl1:1,fl2:1,fl3:1):1,iso1:1);";
+        sb_dataset *ea = sb_dataset_new();
+        sb_error err = {0};
+        CHECK(ea && sb_dataset_load_languages(ea, tsv, strlen(tsv), &err) == SB_OK);
+        CHECK(sb_dataset_add_tree(ea, "t", nwk, strlen(nwk), &err) == SB_OK);
+        /* Flat (DV 1.5) vs isolate (DV 1.0) alone: P(FL) = 1.5 / 2.5 = 0.6 */
+        {
+            const char *kv[] = {"strategy=dv", "tree=t", "ids=fl1,fl2,fl3,iso1", "k=1", "samples=400", "seed=7", NULL};
+            size_t fl_hits = 0;
+            r = draw(ea, kv, &st);
+            CHECK(st == SB_OK);
+            for (s = 0; r && s < 400; s++) {
+                const size_t *m = sb_result_members(r, s);
+                if (count_attr(ea, m, 1, "family", "FL") == 1) fl_hits++;
+            }
+            CHECK(fl_hits > 200 && fl_hits < 280);
+            sb_result_free(r);
+        }
+        /* k = 5 over EA (DV = 2.8125 with N_max = 4), FL (1.5), ISO (1.0): EA gets 3, FL 1, ISO 1 */
+        {
+            const char *kv[] = {"strategy=dv", "tree=t", "k=5", "samples=20", "seed=3", NULL};
+            r = draw(ea, kv, &st);
+            CHECK(st == SB_OK);
+            for (s = 0; r && s < 20; s++) {
+                const size_t *m = sb_result_members(r, s);
+                CHECK(count_attr(ea, m, 5, "family", "EA") == 3);
+                CHECK(count_attr(ea, m, 5, "family", "FL") == 1);
+                CHECK(count_attr(ea, m, 5, "family", "ISO") == 1);
+            }
+            sb_result_free(r);
+        }
+        sb_dataset_free(ea);
+    }
     /*
      * Dryer's test of `wals` over macroareas, on all 13 languages: Eurasia A1 yes and no, A2 yes
      * (2 : 1, conforms); Africa B1 yes, B2 no (tied); South America C1 yes and no (tied); Papunesia

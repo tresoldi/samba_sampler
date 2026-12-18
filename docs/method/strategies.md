@@ -69,27 +69,32 @@ paper's computerised variant (2016: 264), which reduces a genus sample, is
 not implemented.
 
 **dv.** The Diversity Value method (Rijkhoff et al. 1993; Rijkhoff & Bakker
-1998), **provisional**: implemented from the formula as given by Cysouw
-(2005: 556) and the description in Miestamo et al. (2016: 244), without the
-primary texts. On `tree` pruned to the eligible languages, the DV of a node
-is
+1998: 269–281). On `tree` pruned to the eligible languages, the top node of a
+group is level 0 (excluded) and terminal languages are ignored; the
+intermediate non-terminal levels strictly below it are $x = 1 \dots L$, with
+preterminal non-terminal lineages extended downward so that $N_x$ (the width
+at level $x$) never decreases (Rijkhoff & Bakker 1998: Fig. 1). With
+$N_{\max}$ the largest $L$ among the sibling groups under the current mother
+node, the contribution of each level is
 
-  DV = Σ_{x=1..L} (N_x − N_{x−1}) · (L − x + 1)/L · (L_max − x + 1)/L_max
+  C_1 = N_1,   C_x = C_{x−1} + (N_x − N_{x−1}) · (N_max − x + 1) / N_max
 
-where level 1 is the node itself, N_x is the number of non-terminal nodes at
-level x, L the number of levels with non-terminal nodes, and L_max the
-largest L of any stock. Languages (terminal nodes) are not counted. Our
-reading where the sources are silent: a lineage that ends above level x is
-carried down and counted in N_x, so that N never decreases; a language, or a
-node whose children are all languages, has DV 1, as isolates do in Rijkhoff
-& Bakker (1998). The sample is assigned top-down from the root of the tree,
-whose children are the stocks: if the share of a node is at most its number
-of children, that many children are drawn with probability proportional to
-their DV, one language from each; otherwise each child gets one and the
-rest is shared in proportion to DV by largest remainders, and so on down. A
-language a cap keeps out is replaced at random. DV uses only the topology:
-on the Glottolog-based trees, the classification. To be checked against
-Rijkhoff & Bakker (1998: 271–282) before it is called faithful.
+and $\text{DV} = \frac{1}{L}\sum_{x=1}^{L} C_x$ (Rijkhoff & Bakker 1998: 271,
+Formula 1). Following Rijkhoff & Bakker (1998: 271, 277–278), an isolate (one
+language) receives $\text{DV} = 1.0$, and a flat group with more than one
+language and no intermediate non-terminal levels ($L = 0$) receives
+$\text{DV} = 1.5$. The sample is assigned recursively top-down from the root
+with $N_{\max}$ adapted at every level to the children of the current node
+(pp. 273–275): if a node's share $q$ is less than its number of children, $q$
+children are drawn without replacement with probability proportional to their
+DV, one language from each (Strategy c, pp. 276–277, 281); if $q$ equals the
+number of children, each gets one; if $q$ exceeds the number of children,
+shares are assigned in three phases (pp. 271–273, Table 6): Phase 1 gives one
+language to every child with $\text{DV} < S_{\text{DV}}/q$ (or capacity 1),
+Phase 2 rounds $(q - n_1) \cdot \text{DV}/S_{\text{DV}}$ for the rest, and
+Phase 3 pads or trims by largest/smallest remainder (ties broken at random).
+A language a cap keeps out is replaced at random. DV uses only the topology:
+on the Glottolog-based trees, the classification.
 
 **grid.** Spatial strata. The globe is cut into bands of `cell` degrees of
 latitude, and each band into as many cells as keep them about `cell` degrees

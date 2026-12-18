@@ -34,7 +34,7 @@ STRATEGIES = [
     ("family", "family", {}),
     ("quota", "quota", {}),
     ("gm", "gm", {}),
-    ("dv*", "dv", {}),
+    ("dv", "dv", {}),
     ("perkins", "perkins", {}),
     ("grid", "grid", {}),
     ("weighted-family", "weighted", {"weighting": "family"}),
@@ -129,8 +129,8 @@ def write_summary(rows, args, bundle) -> None:
         "(a geographic one for a language without coordinates, a within-family one for a sample with no two",
         "languages of one family) is left out of its mean; – means it applied to no sample. Genus and family",
         "coverage are in percent of the genera and families of the languages sampled from. `score` is the",
-        "combined tree and geographic distance (`distance=tree,geo`). `dv*` is provisional",
-        "(docs/method/strategies.md). `perkins` uses cells of",
+        "combined tree and geographic distance (`distance=tree,geo`). `perkins` uses cells of",
+        ", ".join(f"{c}° for k = {k}" for k, c in perkins_cells(args.setting).items()) + "; `grid`, 10°"
         ", ".join(f"{c}° for k = {k}" for k, c in perkins_cells(args.setting).items()) + "; `grid`, 10°"
         + (", and 9° for k = 200 (10° gives only 183 occupied cells)." if args.setting == "grambank" else "."),
         "",

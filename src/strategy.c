@@ -784,13 +784,17 @@ done:
     return st;
 }
 
-/* ---- dv: Diversity Value (Rijkhoff et al. 1993; Rijkhoff & Bakker 1998), provisional ---- */
+/* ---- dv: Diversity Value (Rijkhoff et al. 1993; Rijkhoff & Bakker 1998) ---- */
 
 /*
  * The tree pruned to the eligible languages, as child lists. A node is live
  * if an eligible language is at or below it; non-terminal if it is live and
- * not a tip. Formula as given by Cysouw (2005: 556); the levels are counted
- * as documented in docs/method/strategies.md.
+ * not a tip. Levels and Diversity Value follow Rijkhoff & Bakker (1998:
+ * 269-281): the top node is level 0 (excluded), intermediate non-terminal
+ * levels below it are 1..L with preterminal lineages extended downward,
+ * isolates get DV 1.0, flat families/subfamilies (L = 0, >1 language) get
+ * DV 1.5, and N_max is adapted at each recursive level to the deepest sibling
+ * under the current mother node.
  */
 typedef struct dv_tree {
     const sbi_request *r;
@@ -798,8 +802,8 @@ typedef struct dv_tree {
     bool *live;
     size_t *first, *next; /* first live child, next live sibling (SIZE_MAX: none) */
     size_t *tips;         /* eligible languages at or below */
-    double *dv;
-    size_t lmax;
+    size_t *L;            /* intermediate non-terminal depth below each node */
+    size_t *cnt, *ends, *stack, *depth;
     bool *taken; /* per eligible position */
     long *pos;   /* per dataset language: position in eligible, or -1 */
     caps c;
@@ -809,50 +813,160 @@ typedef struct dv_tree {
 static bool dv_nonterminal(const dv_tree *d, size_t v) { return d->live[v] && d->t->language[v] < 0; }
 
 /*
- * L and N_x of the subtree of v: N[x - 1] for x = 1 .. L; returns L (0 for a
- * tip). cnt and ends must be zero on entry; ends is zero again on return, and
- * the caller clears cnt[0 .. L - 1].
+ * L and N_x of the intermediate non-terminal levels strictly below v:
+ * N[x - 1] for x = 1 .. L; returns L (0 for a tip or a flat node whose
+ * children are all terminal languages). cnt and ends must be zero on entry;
+ * ends is zero again on return, and the caller clears cnt[0 .. L - 1].
  */
-static size_t dv_levels(const dv_tree *d, size_t v, size_t *cnt, size_t *ends, size_t *stack, size_t *depth) {
-    size_t top = 0, maxd = 0, i;
+static size_t dv_levels(const dv_tree *d, size_t v) {
+    size_t top = 0, maxd = 0, ch, i;
     if (!dv_nonterminal(d, v)) return 0;
-    stack[top] = v;
-    depth[top++] = 0;
+    for (ch = d->first[v]; ch != SIZE_MAX; ch = d->next[ch])
+        if (dv_nonterminal(d, ch)) {
+            d->stack[top] = ch;
+            d->depth[top++] = 0;
+        }
+    if (top == 0) return 0;
     while (top) {
-        size_t u = stack[--top], du = depth[top], ch;
+        size_t u = d->stack[--top], du = d->depth[top];
         bool inner = false;
-        cnt[du]++;
+        d->cnt[du]++;
         if (du > maxd) maxd = du;
         for (ch = d->first[u]; ch != SIZE_MAX; ch = d->next[ch])
             if (dv_nonterminal(d, ch)) {
                 inner = true;
-                stack[top] = ch;
-                depth[top++] = du + 1;
+                d->stack[top] = ch;
+                d->depth[top++] = du + 1;
             }
-        if (!inner) ends[du]++;
+        if (!inner) d->ends[du]++;
     }
-    /* N_x: non-terminal nodes at level x, plus the lineages that ended above it */
+    /* N_x: non-terminal nodes at level x, plus preterminal lineages extended downward */
     {
         size_t carried = 0;
         for (i = 0; i <= maxd; i++) {
-            size_t here = cnt[i];
-            cnt[i] = here + carried;
-            carried += ends[i];
-            ends[i] = 0;
+            size_t here = d->cnt[i];
+            d->cnt[i] = here + carried;
+            carried += d->ends[i];
+            d->ends[i] = 0;
         }
     }
     return maxd + 1;
 }
 
-static double dv_value(const dv_tree *d, const size_t *N, size_t L) {
-    double total = 0.0, Lf = (double)L, Lm = (double)d->lmax;
+/* Formula (1) of Rijkhoff & Bakker (1998: 271), plus 1.0 (isolate) and 1.5 (flat group, p. 278). */
+static double dv_value(size_t tips, const size_t *N, size_t L, size_t nmax) {
+    double c, sum, nm;
     size_t x;
-    if (L == 0) return 1.0;
-    for (x = 1; x <= L; x++) {
-        double grow = (double)N[x - 1] - (x > 1 ? (double)N[x - 2] : 0.0);
-        total += grow * (Lf - (double)x + 1.0) / Lf * (Lm - (double)x + 1.0) / Lm;
+    if (tips <= 1) return 1.0;
+    if (L == 0) return 1.5;
+    nm = (double)(nmax > 0 ? nmax : 1);
+    c = (double)N[0];
+    sum = c;
+    for (x = 2; x <= L; x++) {
+        c += (double)(N[x - 1] - N[x - 2]) * (nm - (double)(x - 1)) / nm;
+        sum += c;
     }
-    return total;
+    return sum / (double)L;
+}
+
+/*
+ * Three-phase allocation of Rijkhoff & Bakker (1998: 271-273, Table 6) when
+ * q > nc, respecting each child's capacity cap[i].
+ */
+static sb_status dv_allocate(sbi_rng *rng, size_t nc, size_t q, const double *w, const size_t *cap, size_t *share,
+                             sb_error *err) {
+    bool *p1 = sbi_calloc(nc + 1, sizeof *p1);
+    double *exact = sbi_calloc(nc + 1, sizeof *exact);
+    double S = 0.0, thresh;
+    size_t i, n1 = 0, used = 0, rem_q;
+    if (!p1 || !exact) {
+        free(p1);
+        free(exact);
+        return sbi_fail(err, SB_ERR_NOMEM, "out of memory");
+    }
+    for (i = 0; i < nc; i++) S += w[i];
+    thresh = S / (double)q;
+    /* Phase 1: children with DV < S_DV / q (or capacity 1) receive 1 language */
+    for (i = 0; i < nc; i++) {
+        if (w[i] < thresh || cap[i] <= 1) {
+            p1[i] = true;
+            share[i] = 1;
+            n1++;
+            used++;
+        }
+    }
+    /* Phase 2: remaining q - n1 languages rounded proportionally over remaining children */
+    rem_q = q - n1;
+    for (i = 0; i < nc; i++) {
+        size_t r;
+        if (p1[i]) continue;
+        exact[i] = (double)rem_q * w[i] / S;
+        r = (size_t)floor(exact[i] + 0.5);
+        if (r < 1) r = 1;
+        if (r > cap[i]) r = cap[i];
+        share[i] = r;
+        used += r;
+    }
+    /* Phase 3: pad or trim by largest/smallest remainder (exact - share) */
+    while (used < q) {
+        size_t best = SIZE_MAX, ties = 0;
+        double best_r = -1e300;
+        for (i = 0; i < nc; i++) {
+            double rem;
+            if (p1[i] || share[i] >= cap[i]) continue;
+            rem = exact[i] - (double)share[i];
+            if (best == SIZE_MAX || rem > best_r + 1e-12) {
+                best = i;
+                best_r = rem;
+                ties = 1;
+            } else if (fabs(rem - best_r) <= 1e-12) {
+                ties++;
+                if (sbi_rng_below(rng, ties) == 0) best = i;
+            }
+        }
+        /* If all Phase-2 children are at capacity, spill to Phase-1 children with room */
+        if (best == SIZE_MAX) {
+            for (i = 0; i < nc; i++) {
+                double ratio;
+                if (share[i] >= cap[i]) continue;
+                ratio = w[i] / (double)share[i];
+                if (best == SIZE_MAX || ratio > best_r + 1e-12) {
+                    best = i;
+                    best_r = ratio;
+                    ties = 1;
+                } else if (fabs(ratio - best_r) <= 1e-12) {
+                    ties++;
+                    if (sbi_rng_below(rng, ties) == 0) best = i;
+                }
+            }
+        }
+        if (best == SIZE_MAX) break;
+        share[best]++;
+        used++;
+    }
+    while (used > q) {
+        size_t best = SIZE_MAX, ties = 0;
+        double best_r = 1e300;
+        for (i = 0; i < nc; i++) {
+            double rem;
+            if (p1[i] || share[i] <= 1) continue;
+            rem = exact[i] - (double)share[i];
+            if (best == SIZE_MAX || rem < best_r - 1e-12) {
+                best = i;
+                best_r = rem;
+                ties = 1;
+            } else if (fabs(rem - best_r) <= 1e-12) {
+                ties++;
+                if (sbi_rng_below(rng, ties) == 0) best = i;
+            }
+        }
+        if (best == SIZE_MAX) break;
+        share[best]--;
+        used--;
+    }
+    free(p1);
+    free(exact);
+    return SB_OK;
 }
 
 static bool dv_take(dv_tree *d, size_t node) {
@@ -867,13 +981,13 @@ static bool dv_take(dv_tree *d, size_t node) {
 }
 
 /*
- * q languages from the subtree of v: if q is at most the number of live
- * children, q children drawn with probability proportional to their DV, one
- * language from each; otherwise q shared among the children in proportion to
- * their DV, at least one each, and the same below.
+ * q languages from the subtree of v: if q < nc, draw q children without
+ * replacement with probability proportional to their DV (Strategy c, Rijkhoff
+ * & Bakker 1998: 276-277, 281); if q == nc, one each; if q > nc, three-phase
+ * allocation (pp. 271-273). N_max is adapted to the deepest child of v (p. 273).
  */
 static sb_status dv_assign(dv_tree *d, sbi_rng *rng, size_t v, size_t q, sb_error *err) {
-    size_t nc = 0, ch, i;
+    size_t nc = 0, ch, i, nmax = 0;
     size_t *kids, *cap, *share;
     double *w;
     sb_status st = SB_OK;
@@ -882,7 +996,11 @@ static sb_status dv_assign(dv_tree *d, sbi_rng *rng, size_t v, size_t q, sb_erro
         dv_take(d, v);
         return SB_OK;
     }
-    for (ch = d->first[v]; ch != SIZE_MAX; ch = d->next[ch]) nc++;
+    for (ch = d->first[v]; ch != SIZE_MAX; ch = d->next[ch]) {
+        nc++;
+        if (d->L[ch] > nmax) nmax = d->L[ch];
+    }
+    if (nmax == 0) nmax = 1;
     kids = sbi_alloc(nc + 1, sizeof *kids);
     cap = sbi_alloc(nc + 1, sizeof *cap);
     share = sbi_calloc(nc + 1, sizeof *share);
@@ -893,11 +1011,13 @@ static sb_status dv_assign(dv_tree *d, sbi_rng *rng, size_t v, size_t q, sb_erro
     }
     i = 0;
     for (ch = d->first[v]; ch != SIZE_MAX; ch = d->next[ch]) {
+        size_t Lc = dv_levels(d, ch);
         kids[i] = ch;
         cap[i] = d->tips[ch];
-        w[i++] = d->dv[ch];
+        w[i++] = dv_value(d->tips[ch], d->cnt, Lc, nmax);
+        if (Lc > 0) memset(d->cnt, 0, Lc * sizeof *d->cnt);
     }
-    if (q <= nc) {
+    if (q < nc) {
         size_t got;
         for (got = 0; got < q; got++) {
             double total = 0.0, x;
@@ -913,8 +1033,10 @@ static sb_status dv_assign(dv_tree *d, sbi_rng *rng, size_t v, size_t q, sb_erro
             }
             share[pick] = 1;
         }
+    } else if (q == nc) {
+        for (i = 0; i < nc; i++) share[i] = 1;
     } else {
-        st = allocate(rng, nc, q, 1, w, cap, share, err);
+        st = dv_allocate(rng, nc, q, w, cap, share, err);
         if (st != SB_OK) goto done;
     }
     for (i = 0; i < nc && st == SB_OK; i++) st = dv_assign(d, rng, kids[i], share[i], err);
@@ -930,7 +1052,6 @@ static sb_status diversity_value(const sbi_request *r, sbi_rng *rng, size_t *out
     const sbi_tree *t = r->tree;
     size_t nodes = t->nodes, v, i;
     dv_tree d;
-    size_t *cnt = NULL, *ends = NULL, *stack = NULL, *depth = NULL, *L = NULL;
     bool have_caps = false;
     sb_status st = SB_OK;
     *n = 0;
@@ -943,16 +1064,15 @@ static sb_status diversity_value(const sbi_request *r, sbi_rng *rng, size_t *out
     d.first = sbi_alloc(nodes, sizeof *d.first);
     d.next = sbi_alloc(nodes, sizeof *d.next);
     d.tips = sbi_calloc(nodes, sizeof *d.tips);
-    d.dv = sbi_calloc(nodes, sizeof *d.dv);
+    d.L = sbi_calloc(nodes, sizeof *d.L);
+    d.cnt = sbi_calloc(nodes + 1, sizeof *d.cnt);
+    d.ends = sbi_calloc(nodes + 1, sizeof *d.ends);
+    d.stack = sbi_alloc(nodes + 1, sizeof *d.stack);
+    d.depth = sbi_alloc(nodes + 1, sizeof *d.depth);
     d.taken = sbi_calloc(r->m + 1, sizeof *d.taken);
     d.pos = sbi_alloc(r->ds->n + 1, sizeof *d.pos);
-    cnt = sbi_calloc(nodes + 1, sizeof *cnt);
-    ends = sbi_calloc(nodes + 1, sizeof *ends);
-    stack = sbi_alloc(nodes + 1, sizeof *stack);
-    depth = sbi_alloc(nodes + 1, sizeof *depth);
-    L = sbi_calloc(nodes, sizeof *L);
-    if (!d.live || !d.first || !d.next || !d.tips || !d.dv || !d.taken || !d.pos || !cnt || !ends || !stack ||
-        !depth || !L || !(have_caps = caps_init(&d.c, r))) {
+    if (!d.live || !d.first || !d.next || !d.tips || !d.L || !d.cnt || !d.ends || !d.stack || !d.depth || !d.taken ||
+        !d.pos || !(have_caps = caps_init(&d.c, r))) {
         st = sbi_fail(err, SB_ERR_NOMEM, "out of memory");
         goto done;
     }
@@ -979,23 +1099,15 @@ static sb_status diversity_value(const sbi_request *r, sbi_rng *rng, size_t *out
             d.next[v] = d.first[p];
             d.first[p] = v;
         }
-    /* L of every non-terminal node below the root; L_max over the stocks */
+    /* L[v]: number of intermediate non-terminal levels strictly below v */
     for (v = 1; v < nodes; v++) {
-        L[v] = dv_levels(&d, v, cnt, ends, stack, depth);
-        memset(cnt, 0, L[v] * sizeof *cnt);
-        if (t->parent[v] == 0 && L[v] > d.lmax) d.lmax = L[v];
-    }
-    if (d.lmax == 0) d.lmax = 1;
-    for (v = 1; v < nodes; v++) {
-        if (!d.live[v]) continue;
-        dv_levels(&d, v, cnt, ends, stack, depth);
-        d.dv[v] = dv_value(&d, cnt, L[v]);
-        memset(cnt, 0, L[v] * sizeof *cnt);
+        d.L[v] = dv_levels(&d, v);
+        if (d.L[v] > 0) memset(d.cnt, 0, d.L[v] * sizeof *d.cnt);
     }
     st = dv_assign(&d, rng, 0, r->k, err);
     /* languages a cap kept out are replaced at random */
     if (st == SB_OK && *n < r->k) {
-        size_t *rest = stack, nr = 0;
+        size_t *rest = d.stack, nr = 0;
         for (i = 0; i < r->m; i++)
             if (!d.taken[i]) rest[nr++] = i;
         sbi_rng_select(rng, rest, nr, nr);
@@ -1013,14 +1125,13 @@ done:
     free(d.first);
     free(d.next);
     free(d.tips);
-    free(d.dv);
+    free(d.L);
+    free(d.cnt);
+    free(d.ends);
+    free(d.stack);
+    free(d.depth);
     free(d.taken);
     free(d.pos);
-    free(cnt);
-    free(ends);
-    free(stack);
-    free(depth);
-    free(L);
     return st;
 }
 

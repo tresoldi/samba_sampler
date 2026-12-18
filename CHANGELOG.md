@@ -16,10 +16,12 @@ is superseded; its API is not kept (see docs/guide/migration.md).
   (`grid`), and weighted draws (`weighted`: by genus, by family, or GSC tree
   weights); within quotas, families in rotation (Miestamo et al. 2016).
 - The Genus–Macroarea method (`gm`, Miestamo et al. 2016) over Dryer's six
-  areas, now a bundle column (`dryer_area`), and a provisional Diversity
-  Value method (`dv`, Rijkhoff et al. 1993) from Cysouw's (2005) statement
-  of the formula; Perkins's (1992) one language per family and per area
-  (`perkins`), with grid cells for his cultural areas.
+  areas, now a bundle column (`dryer_area`), and the Diversity Value method
+  (`dv`, Rijkhoff et al. 1993; Rijkhoff & Bakker 1998: 269–281), verified
+  against the primary text (including Level 0 exclusion, flat-group DV 1.5,
+  adapted $N_{\max}$, three-phase allocation, and Strategy c); Perkins's (1992)
+  one language per family and per area (`perkins`), with grid cells for his
+  cultural areas.
 - Dryer's (1989, 1992) area test of a yes/no column in `evaluate` (`test`).
 - Several samples with overlap control (`max_uses`).
 - A web tool (`web/app/`): every strategy and parameter in a form, the
